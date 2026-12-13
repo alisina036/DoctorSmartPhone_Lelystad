@@ -1,20 +1,17 @@
-// Berekent verkoopprijzen uit een MondiParts-export. Leest de export met kolommen
-// artikelcode;naam;prijs_excl;...;voorraad en de oude ruwe export (bron_url,tekst).
-//   node scripts/mondiparts-prijzen.js [csv]                 voorbeeld in tmp-data/, schrijft niets in de database
-//   node scripts/mondiparts-prijzen.js [csv] --write         vult alleen reparaties die nu nog op 0 staan
-//   ... --write --overschrijf                                vervangt ook bestaande prijzen
-//   ... --vul-aan="iPhone 17,iPhone 17 Pro"                  voegt bij deze toestellen ontbrekende
-//                                                            schermkwaliteiten toe; bestaande prijzen blijven
-//   ... --vervang-scherm="iPhone 17,iPhone 17 Pro"           vervangt alleen bij deze toestellen de schermprijs
-//                                                            en alle schermkwaliteiten door de berekende
+// Berekent verkoopprijzen uit een of meer MondiParts-exports (artikelcode;naam;prijs_excl;...;voorraad).
+// Schermen blijven er altijd buiten: die prijzen worden met de hand ingevuld.
+//   node scripts/mondiparts-prijzen.js [csv ...]            voorbeeld in tmp-data/, schrijft niets in de database
+//   node scripts/mondiparts-prijzen.js [csv ...] --write    vult alleen reparaties die nu nog op 0 staan
+//   ... --write --overschrijf                               vervangt ook bestaande prijzen (nooit van schermen)
+//   ... --uit=samsung                                       schrijft preview-prijzen-samsung.csv enz.
 // Inkoopdata en rapporten blijven in tmp-data/ (staat in .gitignore).
 const fs = require("fs")
 const path = require("path")
 const regels = require("./mondiparts-prijsregels")
+const { isSamsung, samsungModellen, zoekSamsung } = require("./mondiparts-samsung")
 
 const root = path.join(__dirname, "..")
-const SCHERM = "Scherm vervangen"
-const SCHERM_NAMEN = [SCHERM, "Beeldscherm en glas"]
+const SCHERM_NAMEN = ["Scherm vervangen", "Beeldscherm en glas"]
 
 function parseCsv(text, scheiding = ",") {
   const rows = []
@@ -70,12 +67,12 @@ const VOLUME = "Volume knoppen vervangen"
 
 // Volgorde telt: de eerste passende regel wint. Een lege lijst betekent: geen reparatieprijs.
 const ONDERDELEN = [
-  [/sticker|screw|schroe[fv]|pentalobe/i, [], "hulpmateriaal (sticker of schroeven)"],
-  [/connector|metal (back )?(plate|parts)|middle plate|\bic\b|diode|extend flex|test flex|speaker flex cable|antenna cover|flex cover|main ?flex|lcd flex/i, [], "los hulpstuk, geen volledige reparatie"],
+  [/sticker|screw|schroe[fv]|pentalobe|adhesive|\btape\b|rework|stylus/i, [], "hulpmateriaal of accessoire"],
+  [/connector|metal (back )?(plate|parts?)|middle plate|\bic\b|diode|extend flex|test flex|main ?flex|lcd\)? ?(big )?(main )?flex|speaker flex cable|antenna cover|flex cover/i, [], "los hulpstuk, geen volledige reparatie"],
   [/tag.?on/i, [], "batterij-flexkabel, geen batterij"],
-  [/back housing/i, ["achterkant / behuizing vervangen"]],
+  [/housing/i, ["achterkant / behuizing vervangen"]],
   [/battery cover|back (glass|cover)/i, ["Achterkant glas vervangen"]],
-  [/lcd.*display|refurb display|\boled\b|incell/i, [SCHERM]],
+  [/lcd.*display|refurb display|\boled\b|incell|touch ?screen|touch glass|\bdisplay\b/i, [], "scherm: prijs vul je zelf in"],
   [/batterij|battery|\d{4} ?mah/i, [ACCU]],
   [/charg(e|ing) (flex|port|board)/i, ["Oplaadpoort vervangen"]],
   [/antenna cable/i, ["GSM / Data signaal reparatie"], NAKIJKEN],
@@ -86,16 +83,19 @@ const ONDERDELEN = [
   [/back camera|rear camera/i, ["Achter camera vervangen"]],
   [/front camera/i, ["Voor camera vervangen"]],
   [/home button/i, ["home knop vervangen"]],
+  [/(power.*volume|volume.*power).*finger/i, ["vingerafdruk sensor vervangen", AAN_UIT, VOLUME]],
+  [/power.*finger|finger.*power/i, ["vingerafdruk sensor vervangen", AAN_UIT]],
+  [/finger/i, ["vingerafdruk sensor vervangen"]],
   [/(speaker|earspeaker).*sensor|sensor.*speaker/i, [], "sensorkabel bij de oorspeaker, niet de speaker zelf"],
   [/ear ?(speaker|piece)/i, ["Oorspeaker vervangen"]],
   [/loud ?speaker/i, ["Luidspreker vervangen"]],
-  [/fingerprint/i, ["vingerafdruk sensor vervangen"]],
   [/power.*volume.*flex/i, [AAN_UIT, VOLUME]],
   [/volume.*flex/i, [VOLUME]],
   [/power flex/i, [AAN_UIT]],
   [/buttons?\b/i, [], "alleen het knopje; de knopreparatie rekent met de flexkabel"],
-  [/sim ?card tray|sim tray/i, ["Simkaarthouder"]],
+  [/sim ?(card )?(\/ ?micro ?sd (card )?)?tray/i, ["Simkaarthouder"]],
   [/sim ?card reader/i, ["Simkaart / SD-Kaart lezer reparatie"]],
+  [/audio ?jack/i, ["Audiojack vervangen"]],
   [/wifi/i, ["Wifi signaal reparatie"], NAKIJKEN],
   [/bluetooth/i, ["Bluetooth signaal reparatie"], NAKIJKEN],
   [/gps/i, ["GPS signaal"], NAKIJKEN],
@@ -111,21 +111,8 @@ function onderdeel(naam) {
   return hit ? { reparaties: hit[1], opmerking: hit[2] } : { reparaties: [], opmerking: "onderdeel niet herkend" }
 }
 
-function schermKwaliteit(naam) {
-  if (/service ?pack/i.test(naam)) return "Service Pack"
-  if (/pulled/i.test(naam)) return "Gebruikt origineel (Pulled)"
-  if (/refurb/i.test(naam)) return "Refurbished"
-  if (/soft ?oled/i.test(naam)) return /\bird\b|no ?message/i.test(naam) ? "Soft OLED zonder melding" : "Soft OLED"
-  if (/hard ?oled/i.test(naam)) return "Hard OLED"
-  if (/new incell/i.test(naam)) return "Incell Premium"
-  if (/incell/i.test(naam)) return "Incell"
-  if (/compatible|copy|kopie|budget|aftermarket|\btft\b/i.test(naam)) return "Budget (compatibel)"
-  if (/origin|\boem\b|\borg\b/i.test(naam)) return "Origineel"
-  return null
-}
-
-/** Alleen de standaard MondiParts-batterij levert de hoofdprijs; andere merken zijn een alternatief. */
-const batterijAlternatief = (naam) => naam.match(/^(MP Decode|MP New Tech|Rvive Genuine)/i)?.[1] || ""
+/** Duurdere merken of Service Pack zijn een alternatief; de standaarduitvoering levert de prijs. */
+const alternatiefMerk = (naam) => naam.match(/^(MP Decode|MP New Tech|Rvive Genuine)|(Service Pack)/i)?.[0] || ""
 
 const sleutel = (naam) =>
   naam.toLowerCase().replace(/\+/g, " plus ").replace(/\b(apple|samsung|galaxy|google|motorola|moto)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim()
@@ -189,6 +176,16 @@ function iphoneModellen(productNaam) {
 /** Zoekt de toestellen in een productnaam. Alleen exacte modelnamen; twijfel levert geen koppeling op. */
 function koppelToestellen(productNaam, toestellen) {
   const index = new Map(toestellen.map((d) => [sleutel(d.name), d]))
+  if (/ipad|pixel|oppo/i.test(productNaam)) return { gevonden: [], gemist: ["geen Samsung of iPhone (iPad, Google en Oppo niet meegenomen)"], twijfel: {} }
+  if (isSamsung(productNaam)) {
+    const gevonden = [], gemist = []
+    for (const model of samsungModellen(productNaam)) {
+      const d = zoekSamsung(model, index, sleutel)
+      if (!d) gemist.push(model.naam)
+      else if (!gevonden.includes(d)) gevonden.push(d)
+    }
+    return { gevonden, gemist, twijfel: {} }
+  }
   const modellen = iphoneModellen(productNaam)
   if (modellen.length) {
     const gevonden = [], gemist = [], twijfel = {}
@@ -234,13 +231,14 @@ function bereken(inkoop, reparatie, toestelNaam, huidigJaar = new Date().getFull
   const jaar = regel ? (typeof regel[1] === "function" ? regel[1](toestelNaam) : regel[1]) : null
   const klasse = jaar ? regels.leeftijd.find((l) => huidigJaar - jaar <= l.tot).naam : regels.onbekendeLeeftijd
   const btw = centen(inkoop * regels.btw)
-  const arbeid = regels.arbeid[regels.soort[reparatie] || "normaal"][klasse]
+  const soort = (/galaxy|samsung/i.test(toestelNaam) && regels.soortSamsung[reparatie]) || regels.soort[reparatie] || "normaal"
+  const arbeid = regels.arbeid[soort][klasse]
   const marge = centen(inkoop * regels.marge.find((m) => inkoop <= m.tot).procent)
   const berekend = centen(inkoop + btw + arbeid + marge)
   return { jaar, klasse, btw, arbeid, marge, berekend, verkoop: rond9(berekend) }
 }
 
-/** Eén prijsregel per toestel, reparatie en kwaliteit, plus alles wat niet gekoppeld kon worden. */
+/** Eén prijsregel per toestel en reparatie, plus alles wat niet gekoppeld kon worden. */
 function maakPrijzen(producten, toestellen, huidigJaar) {
   const groepen = new Map()
   const overgeslagen = []
@@ -249,31 +247,36 @@ function maakPrijzen(producten, toestellen, huidigJaar) {
     if (!reparaties.length) { overgeslagen.push({ ...p, reden: opmerking }); continue }
     const { gevonden, gemist, twijfel } = koppelToestellen(p.naam, toestellen)
     if (gemist.length || !gevonden.length) overgeslagen.push({ ...p, reden: `toestel niet in database: ${gemist.join(", ") || "model niet herkend"}` })
+    // Vouwtoestellen hebben twee accu's; de prijs van één deel dekt de reparatie niet.
+    const halveAccu = /assy/i.test(p.naam) && "toestel heeft twee accu's, dit is er een"
     for (const toestel of gevonden) {
       for (const reparatie of reparaties) {
-        const scherm = reparatie === SCHERM
-        const alternatief = reparatie === ACCU ? batterijAlternatief(p.naam) : ""
-        const kwaliteit = scherm ? schermKwaliteit(p.naam) || "Onbekend" : alternatief
-        const k = `${toestel.id}|${reparatie}|${kwaliteit}`
-        if (!groepen.has(k)) groepen.set(k, { toestel, reparatie, kwaliteit, alternatief, opties: [] })
-        groepen.get(k).opties.push({ ...p, notities: [opmerking, twijfel[toestel.id]].filter(Boolean) })
+        const merk = alternatiefMerk(p.naam)
+        const k = `${toestel.id}|${reparatie}|${merk}`
+        if (!groepen.has(k)) groepen.set(k, { toestel, reparatie, merk, opties: [] })
+        groepen.get(k).opties.push({ ...p, notities: [opmerking, halveAccu, twijfel[toestel.id]].filter(Boolean) })
       }
     }
   }
 
-  const prijzen = [...groepen.values()].map(({ toestel, reparatie, kwaliteit, alternatief, opties }) => {
+  // Is de standaarduitvoering er niet (op voorraad), dan telt het Service Pack-onderdeel.
+  const opVoorraad = (g) => g?.opties.some((o) => o.voorraad)
+  for (const g of [...groepen.values()].filter((g) => /service pack/i.test(g.merk))) {
+    const standaard = groepen.get(`${g.toestel.id}|${g.reparatie}|`)
+    if (opVoorraad(standaard) || (standaard && !opVoorraad(g))) continue
+    groepen.delete(`${g.toestel.id}|${g.reparatie}|${g.merk}`)
+    groepen.set(`${g.toestel.id}|${g.reparatie}|`, { ...g, merk: "", herkomst: "Service Pack" })
+  }
+
+  const prijzen = [...groepen.values()].map(({ toestel, reparatie, merk, herkomst, opties }) => {
     // Vaste keuze bij meerdere varianten: eerst wat op voorraad is, daarvan de duurste,
     // zodat geen kleur of uitvoering onder de kostprijs uitkomt.
     const [keuze] = [...opties].sort((a, b) => b.voorraad - a.voorraad || b.inkoop - a.inkoop || a.code.localeCompare(b.code))
     const prijs = bereken(keuze.inkoop, reparatie, toestel.name, huidigJaar)
-    const opmerkingen = [
-      ...keuze.notities,
-      kwaliteit === "Onbekend" && "schermkwaliteit niet herkend",
-      !prijs.jaar && "introductiejaar onbekend",
-    ].filter(Boolean)
-    const status = !keuze.voorraad ? "niet op voorraad" : alternatief ? "alternatief" : opmerkingen.length ? "controleren" : "ok"
+    const opmerkingen = [...keuze.notities, !prijs.jaar && "introductiejaar onbekend"].filter(Boolean)
+    const status = !keuze.voorraad ? "niet op voorraad" : merk ? "alternatief" : opmerkingen.length ? "controleren" : "ok"
     return {
-      toestel: toestel.name, deviceId: toestel.id, reparatie, kwaliteit, inkoop: keuze.inkoop, ...prijs,
+      toestel: toestel.name, deviceId: toestel.id, reparatie, kwaliteit: merk || herkomst || "", inkoop: keuze.inkoop, ...prijs,
       product: keuze.naam, code: keuze.code, voorraad: keuze.voorraad, varianten: opties.length,
       laagste: Math.min(...opties.map((o) => o.inkoop)), status, opmerking: opmerkingen.join("; "),
     }
@@ -283,58 +286,12 @@ function maakPrijzen(producten, toestellen, huidigJaar) {
   return { prijzen, overgeslagen }
 }
 
-/** Wijzigingen voor de database. Alleen regels met status "ok"; bestaande prijzen blijven staan tenzij overschrijf. */
-function planWijzigingen(prijzen, reparaties, overschrijf = false, vulAan = [], vervangScherm = []) {
-  const aanvullen = new Set(vulAan.map(sleutel))
-  const vervangen = new Set(vervangScherm.map(sleutel))
+/** Wijzigingen voor de database. Alleen regels met status "ok", nooit schermen, en alleen lege prijzen tenzij overschrijf. */
+function planWijzigingen(prijzen, reparaties, overschrijf = false) {
   const updates = []
-  const perReparatie = new Map()
-  for (const p of prijzen.filter((p) => p.status === "ok")) {
-    const doc = reparaties.find((r) => r.deviceId === p.deviceId && (p.reparatie === SCHERM ? SCHERM_NAMEN.includes(r.name) : r.name === p.reparatie))
-    if (!doc) continue
-    if (!perReparatie.has(doc)) perReparatie.set(doc, [])
-    perReparatie.get(doc).push(p)
-  }
-  for (const [doc, nieuw] of perReparatie) {
-    if (nieuw[0].reparatie !== SCHERM) {
-      if ((!doc.price || overschrijf) && doc.price !== nieuw[0].verkoop) updates.push({ id: doc.id, set: { price: nieuw[0].verkoop } })
-      continue
-    }
-    if (vervangen.has(sleutel(nieuw[0].toestel))) {
-      const screenQualities = nieuw.map((p) => ({ name: p.kwaliteit, price: p.verkoop, enabled: true }))
-      updates.push({ id: doc.id, set: { price: Math.min(...screenQualities.map((q) => q.price)), screenQualities } })
-      continue
-    }
-    const kwaliteiten = (doc.screenQualities || []).map((q) => ({ name: q.name, price: q.price, enabled: q.enabled }))
-    const heeftPrijs = doc.price > 0 || kwaliteiten.some((q) => q.price > 0)
-    if (heeftPrijs && !overschrijf) {
-      if (!aanvullen.has(sleutel(nieuw[0].toestel))) continue
-      // Zonder geprijsde kwaliteit toont de website de losse prijs als "Origineel": zo blijft die zichtbaar.
-      if (!kwaliteiten.some((q) => q.price > 0)) {
-        const origineel = kwaliteiten.find((q) => q.name === "Origineel")
-        if (origineel) Object.assign(origineel, { price: doc.price, enabled: true })
-        else kwaliteiten.push({ name: "Origineel", price: doc.price, enabled: true })
-      }
-      const ontbrekend = nieuw.filter((p) => !kwaliteiten.some((q) => q.name === p.kwaliteit && q.price > 0))
-      if (!ontbrekend.length) continue
-      for (const p of ontbrekend) {
-        const q = kwaliteiten.find((q) => q.name === p.kwaliteit)
-        if (q) Object.assign(q, { price: p.verkoop, enabled: true })
-        else kwaliteiten.push({ name: p.kwaliteit, price: p.verkoop, enabled: true })
-      }
-      for (const q of kwaliteiten) if (!q.price) q.enabled = false
-      updates.push({ id: doc.id, set: { screenQualities: kwaliteiten } })
-      continue
-    }
-    for (const p of nieuw) {
-      const q = kwaliteiten.find((q) => q.name === p.kwaliteit)
-      if (q) Object.assign(q, { price: p.verkoop, enabled: true })
-      else kwaliteiten.push({ name: p.kwaliteit, price: p.verkoop, enabled: true })
-    }
-    // Een lege kwaliteit zou anders als € 0 op de website staan.
-    for (const q of kwaliteiten) if (!q.price) q.enabled = false
-    const price = Math.min(...kwaliteiten.filter((q) => q.enabled).map((q) => q.price))
-    updates.push({ id: doc.id, set: { price, screenQualities: kwaliteiten } })
+  for (const p of prijzen.filter((p) => p.status === "ok" && !SCHERM_NAMEN.includes(p.reparatie))) {
+    const doc = reparaties.find((r) => r.deviceId === p.deviceId && r.name === p.reparatie)
+    if (doc && (!doc.price || overschrijf) && doc.price !== p.verkoop) updates.push({ id: doc.id, set: { price: p.verkoop } })
   }
   return updates
 }
@@ -354,13 +311,19 @@ async function main() {
   const args = process.argv.slice(2)
   const write = args.includes("--write")
   const overschrijf = args.includes("--overschrijf")
-  const vulAan = args.find((a) => a.startsWith("--vul-aan="))?.slice("--vul-aan=".length).split(",") || []
-  const vervangScherm = args.find((a) => a.startsWith("--vervang-scherm="))?.slice("--vervang-scherm=".length).split(",") || []
-  const bron = args.find((a) => !a.startsWith("--")) || path.join(root, "tmp-data", "mondiparts.csv")
-  const { producten, regelsMetProduct } = leesProducten(fs.readFileSync(bron, "utf8"))
-  console.log(`${regelsMetProduct} productregels, ${producten.length} unieke producten`)
-  if (regelsMetProduct > producten.length * 5) console.log("LET OP: bijna alles is dubbel. Controleer of de export wel alle pagina's bevat.")
-
+  const bronnen = args.filter((a) => !a.startsWith("--"))
+  if (!bronnen.length) throw new Error("Geef een of meer exportbestanden mee.")
+  const achtervoegsel = args.find((a) => a.startsWith("--uit="))?.slice("--uit=".length)
+  const bestand = (naam) => `${naam}${achtervoegsel ? `-${achtervoegsel}` : ""}.csv`
+  const uniek = new Map()
+  let regelsMetProduct = 0
+  for (const bron of bronnen) {
+    const gelezen = leesProducten(fs.readFileSync(bron, "utf8"))
+    regelsMetProduct += gelezen.regelsMetProduct
+    for (const p of gelezen.producten) uniek.set(p.code, p)
+  }
+  const producten = [...uniek.values()]
+  console.log(`${bronnen.length} bestand(en), ${regelsMetProduct} productregels, ${producten.length} unieke producten`)
   const client = await MongoClient.connect(env.MONGODB_URI)
   try {
     const db = client.db()
@@ -368,29 +331,24 @@ async function main() {
     const { prijzen, overgeslagen } = maakPrijzen(producten, toestellen)
     const reparaties = await db.collection("repairs").find({ deviceId: { $in: [...new Set(prijzen.map((p) => p.deviceId))] } }).toArray()
     const huidig = (p) => {
-      const doc = reparaties.find((r) => r.deviceId === p.deviceId && (p.reparatie === SCHERM ? SCHERM_NAMEN.includes(r.name) : r.name === p.reparatie))
-      if (!doc) return "geen reparatieregel"
       if (p.status === "alternatief") return ""
-      if (p.reparatie !== SCHERM) return doc.price || 0
-      const eigen = doc.screenQualities?.find((q) => q.name === p.kwaliteit)?.price
-      // Staat er al een schermprijs, dan slaat --write dit hele scherm over.
-      const bestaand = Math.max(doc.price || 0, ...(doc.screenQualities || []).map((q) => q.price || 0))
-      return eigen || (bestaand ? `scherm al geprijsd: ${bestaand}` : 0)
+      const doc = reparaties.find((r) => r.deviceId === p.deviceId && r.name === p.reparatie)
+      return doc ? doc.price || 0 : "geen reparatieregel"
     }
 
     const uit = path.join(root, "tmp-data")
     fs.mkdirSync(uit, { recursive: true })
-    schrijfCsv(path.join(uit, "preview-prijzen.csv"),
+    schrijfCsv(path.join(uit, bestand("preview-prijzen")),
       ["status", "toestel", "reparatie", "kwaliteit", "inkoop ex btw", "btw 21%", "arbeid", "marge", "toeslag totaal", "berekend", "verkoopprijs", "huidige prijs", "leeftijdsklasse", "introductiejaar", "op voorraad", "varianten", "laagste inkoop", "product", "artikelcode", "opmerking"],
       prijzen.map((p) => [p.status, p.toestel, p.reparatie, p.kwaliteit, p.inkoop, p.btw, p.arbeid, p.marge, centen(p.arbeid + p.marge), p.berekend, p.verkoop, huidig(p), p.klasse, p.jaar, p.voorraad ? "ja" : "nee", p.varianten, p.laagste, p.product, p.code, p.opmerking]))
-    schrijfCsv(path.join(uit, "niet-gekoppeld.csv"), ["product", "artikelcode", "inkoop ex btw", "reden"],
+    schrijfCsv(path.join(uit, bestand("niet-gekoppeld")), ["product", "artikelcode", "inkoop ex btw", "reden"],
       overgeslagen.map((p) => [p.naam, p.code, p.inkoop, p.reden]))
 
-    const updates = planWijzigingen(prijzen, reparaties, overschrijf, vulAan, vervangScherm)
+    const updates = planWijzigingen(prijzen, reparaties, overschrijf)
     const tel = (status) => prijzen.filter((p) => p.status === status).length
     console.log(`${prijzen.length} prijsregels: ${["ok", "controleren", "niet op voorraad", "alternatief"].map((x) => `${tel(x)} ${x}`).join(", ")}`)
     console.log(`${overgeslagen.length} meldingen niet gekoppeld`)
-    console.log(`voorbeeld: tmp-data/preview-prijzen.csv en tmp-data/niet-gekoppeld.csv`)
+    console.log(`voorbeeld: tmp-data/${bestand("preview-prijzen")} en tmp-data/${bestand("niet-gekoppeld")}`)
     console.log(`${updates.length} reparaties zouden een prijs krijgen`)
     if (!write) return console.log("proefdraai: niets in de database geschreven")
     if (!updates.length) return
@@ -403,6 +361,6 @@ async function main() {
   }
 }
 
-module.exports = { leesProducten, onderdeel, schermKwaliteit, iphoneModellen, koppelToestellen, bereken, rond9, maakPrijzen, planWijzigingen }
+module.exports = { leesProducten, onderdeel, iphoneModellen, koppelToestellen, bereken, rond9, maakPrijzen, planWijzigingen }
 
 if (require.main === module) main().catch((error) => { console.log(error.message); process.exit(1) })

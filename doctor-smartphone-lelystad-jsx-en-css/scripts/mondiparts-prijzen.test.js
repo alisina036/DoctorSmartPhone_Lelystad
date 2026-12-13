@@ -28,31 +28,7 @@ test("nieuwer toestel krijgt meer arbeid", () => {
   assert.ok(prijs("iPhone 13") > prijs("iPhone 8"))
 })
 
-const product = (naam, inkoop, code) => ({ naam, inkoop, code, voorraad: true })
-const { prijzen } = m.maakPrijzen([
-  product("iPhone 12 LCD Display Service Pack", 120, "1"),
-  product("iPhone 12 LCD Display Soft OLED", 70, "2"),
-  product("iPhone 12 LCD Display Incell", 30, "3"),
-  product("iPhone 12 Battery", 15, "4"),
-], toestellen, 2026)
-
-test("elke schermkwaliteit houdt een eigen prijs", () => {
-  const scherm = prijzen.filter((p) => p.reparatie === "Scherm vervangen")
-  assert.deepStrictEqual(scherm.map((p) => p.kwaliteit), ["Incell", "Soft OLED", "Service Pack"])
-  assert.strictEqual(new Set(scherm.map((p) => p.verkoop)).size, 3)
-})
-
-test("bestaande prijzen blijven staan", () => {
-  const reparaties = [
-    { id: "s", deviceId: "iphone-12", name: "Scherm vervangen", price: 0, screenQualities: [{ name: "Origineel", price: 0, enabled: true }] },
-    { id: "b", deviceId: "iphone-12", name: "Batterij vervangen", price: 80 },
-  ]
-  const plan = m.planWijzigingen(prijzen, reparaties)
-  assert.deepStrictEqual(plan.map((u) => u.id), ["s"])
-  assert.strictEqual(plan[0].set.screenQualities.filter((q) => q.enabled).length, 3)
-  assert.strictEqual(plan[0].set.screenQualities.find((q) => q.name === "Origineel").enabled, false)
-  assert.strictEqual(m.planWijzigingen(prijzen, reparaties, true).length, 2)
-})
+const product = (naam, inkoop, code, voorraad = true) => ({ naam, inkoop, code, voorraad })
 
 test("leest modellenrijen uit titels", () => {
   const modellen = (titel) => m.iphoneModellen(titel).map((x) => x.naam.replace("iPhone ", ""))
@@ -83,33 +59,60 @@ test("hulpstukken leveren geen scherm- of batterijprijs", () => {
     assert.deepStrictEqual(m.onderdeel(`iPhone 12 - ${naam}`).reparaties, [], naam)
 })
 
+test("schermen leveren nooit een prijs en worden nooit geschreven", () => {
+  const { prijzen, overgeslagen } = m.maakPrijzen([
+    product("iPhone 12 - LCD Display Soft OLED", 70, "1"),
+    product("iPad Air - Touch Screen", 20, "2"),
+  ], toestellen, 2026)
+  assert.strictEqual(prijzen.length, 0)
+  assert.strictEqual(overgeslagen.length, 2)
+  const scherm = [{ id: "s", deviceId: "iphone-12", name: "Scherm vervangen", price: 0 }]
+  const regel = { status: "ok", deviceId: "iphone-12", reparatie: "Scherm vervangen", verkoop: 99 }
+  assert.deepStrictEqual(m.planWijzigingen([regel], scherm, true), [])
+})
+
+test("bestaande prijzen blijven staan", () => {
+  const { prijzen } = m.maakPrijzen([product("iPhone 12 - Charge Flex", 10, "1")], toestellen, 2026)
+  const reparaties = [{ id: "p", deviceId: "iphone-12", name: "Oplaadpoort vervangen", price: 80 }]
+  assert.deepStrictEqual(m.planWijzigingen(prijzen, reparaties), [])
+  assert.strictEqual(m.planWijzigingen(prijzen, reparaties, true).length, 1)
+})
+
 test("batterijmerken en voorraad bepalen de status", () => {
   const uit = m.maakPrijzen([
-    { ...product("MP Batterij iPhone 12", 9, "a") },
-    { ...product("Rvive Genuine Batterij - iPhone 12", 23, "b") },
-    { ...product("iPhone 12 - LCD Display Hard OLED", 23, "c"), voorraad: false },
+    product("MP Batterij iPhone 12", 9, "a"),
+    product("Rvive Genuine Batterij - iPhone 12", 23, "b"),
+    product("iPhone 12 - Charge Flex", 5, "c", false),
   ], toestellen, 2026).prijzen
   const status = (code) => uit.find((p) => p.code === code).status
   assert.deepStrictEqual([status("a"), status("b"), status("c")], ["ok", "alternatief", "niet op voorraad"])
 })
 
-test("aanvullen voegt kwaliteiten toe zonder de bestaande prijs te wijzigen", () => {
-  const reparaties = [{ id: "s", deviceId: "iphone-12", name: "Scherm vervangen", price: 200, screenQualities: [] }]
-  assert.deepStrictEqual(m.planWijzigingen(prijzen, reparaties), [])
-  assert.deepStrictEqual(m.planWijzigingen(prijzen, reparaties, false, ["iPhone 13"]), [])
-  const [{ set }] = m.planWijzigingen(prijzen, reparaties, false, ["iPhone 12"])
-  assert.strictEqual(set.price, undefined)
-  assert.deepStrictEqual(set.screenQualities[0], { name: "Origineel", price: 200, enabled: true })
-  assert.strictEqual(set.screenQualities.length, 4)
+const samsung = ["Galaxy A32", "Galaxy A42", "Galaxy S10", "Galaxy S10 Plus", "Galaxy S22", "Galaxy S22 Ultra", "Galaxy A8 Plus (2018)",
+  "Galaxy A7 (2017)", "Galaxy A7 (2018)", "Galaxy Tab A 10.1 (2019)", "Galaxy A03", "Galaxy Z Fold5"].map((name, i) => ({ name, id: "s" + i }))
+const gevonden = (titel) => m.koppelToestellen(titel, samsung).gevonden.map((d) => d.name.replace("Galaxy ", ""))
+
+test("koppelt Samsung-modellen zonder te gokken", () => {
+  const verwacht = {
+    "Galaxy A32 5G/A42 - Loudspeaker Ringer": ["A32", "A42"],
+    "Galaxy S10 G973/S10 Plus G975 - Back Camera": ["S10", "S10 Plus"],
+    "Galaxy S22/S22+/S22 Ultra - Sim Tray": ["S22", "S22 Ultra"],
+    "Galaxy A8 Plus A730 - Front Camera": ["A8 Plus (2018)"],
+    "Galaxy A7 - Front Camera": [],
+    "Galaxy A7 2018 A750 - Volume Flex": ["A7 (2018)"],
+    "Galaxy A03 Core - Sim Tray": [],
+    "Galaxy Tab A 2019 10.1 inch T510 - Charge Flex": ["Tab A 10.1 (2019)"],
+    "Service Pack Batterij Galaxy Z Fold 5 ASSY-MAIN EB-BF946ABY GH82-31847A": ["Z Fold5"],
+  }
+  for (const [titel, lijst] of Object.entries(verwacht)) assert.deepStrictEqual(gevonden(titel), lijst, titel)
 })
 
-test("vervangen ruilt alleen het scherm van het genoemde toestel", () => {
-  const reparaties = [
-    { id: "s", deviceId: "iphone-12", name: "Scherm vervangen", price: 100, screenQualities: [{ name: "Origineel", price: 100, enabled: true }] },
-    { id: "b", deviceId: "iphone-12", name: "Batterij vervangen", price: 80 },
-  ]
-  const plan = m.planWijzigingen(prijzen, reparaties, false, [], ["iPhone 12"])
-  assert.deepStrictEqual(plan.map((u) => u.id), ["s"])
-  assert.deepStrictEqual(plan[0].set.screenQualities.map((q) => q.name), ["Incell", "Soft OLED", "Service Pack"])
-  assert.strictEqual(plan[0].set.price, plan[0].set.screenQualities[0].price)
+test("Service Pack telt alleen als de standaarduitvoering ontbreekt", () => {
+  const uit = m.maakPrijzen([
+    product("MP Batterij Galaxy S22", 10, "a"),
+    product("Service Pack Batterij Galaxy S22 GH82-00000A", 20, "b"),
+    product("Service Pack Batterij Galaxy A42 GH82-00000B", 20, "c"),
+    product("Service Pack Batterij Galaxy Z Fold 5 ASSY-MAIN", 20, "d"),
+  ], samsung, 2026).prijzen
+  assert.deepStrictEqual(["a", "b", "c", "d"].map((c) => uit.find((p) => p.code === c).status), ["ok", "alternatief", "ok", "controleren"])
 })
