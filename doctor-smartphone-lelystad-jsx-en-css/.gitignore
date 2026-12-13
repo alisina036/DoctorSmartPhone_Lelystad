@@ -38,3 +38,6 @@ venv/
 
 # Catalogus-back-ups
 backups/
+
+# Inkoopdata en prijsrapporten: nooit in git
+tmp-data/
