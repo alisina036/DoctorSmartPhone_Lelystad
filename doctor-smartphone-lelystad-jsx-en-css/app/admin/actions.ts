@@ -6,8 +6,11 @@ import { BrandSection } from '@/lib/models/BrandSection'
 import { Device } from '@/lib/models/Device'
 import { Repair } from '@/lib/models/Repair'
 import { RepairType } from '@/lib/models/RepairType'
-import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { revalidatePath, updateTag } from 'next/cache'
+import { CATALOG_TAG } from '@/lib/catalog'
+import { redirect, unstable_rethrow } from 'next/navigation'
+import { hasDatabase } from '@/lib/database'
+import { requireAdmin } from "@/lib/require-admin"
 
 // Helper: treat both legacy and new labels as the screen repair
 const isScreenRepairName = (name: string) => name === 'Beeldscherm en glas' || name === 'Scherm vervangen'
@@ -19,7 +22,15 @@ async function getStandardRepairs() {
   return types.map(t => t.name)
 }
 
+/** Na elke wijziging: publieke cache verversen en het beheerpaneel opnieuw opbouwen. */
+function refreshAdmin() {
+  updateTag(CATALOG_TAG)
+  revalidatePath('/admin')
+}
+
 export async function addBrand(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   const name = formData.get('name') as string
@@ -38,13 +49,16 @@ export async function addBrand(formData: FormData) {
       imageUrl,
       sectionId: sectionId || undefined
     })
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error adding brand:', error)
   }
 }
 
 export async function deleteBrand(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   if (!id) return
@@ -53,13 +67,16 @@ export async function deleteBrand(formData: FormData) {
     await Brand.deleteOne({ id })
     // Also delete associated devices and repairs? 
     // For safety, maybe just delete the brand for now.
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error deleting brand:', error)
   }
 }
 
 export async function updateBrand(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   const name = formData.get('name') as string
@@ -77,26 +94,31 @@ export async function updateBrand(formData: FormData) {
     }
     if (sectionId !== undefined) update.sectionId = sectionId || undefined
     if (Object.keys(update).length) await Brand.updateOne({ id }, update)
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error updating brand:', error)
   }
 }
 
 // Brand Section CRUD
 export async function addBrandSection(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const name = (formData.get('name') as string)?.trim()
   if (!name) return
   const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   try {
     await BrandSection.create({ id, name, order: 0 })
-    revalidatePath('/admin')
-  } catch (e) { console.error('Error adding brand section:', e) }
+    refreshAdmin()
+  } catch (e) { unstable_rethrow(e); console.error('Error adding brand section:', e) }
 }
 
 export async function updateBrandSection(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   const name = (formData.get('name') as string)?.trim()
@@ -104,12 +126,14 @@ export async function updateBrandSection(formData: FormData) {
   if (!id || !name) return
   try {
     await BrandSection.updateOne({ id }, { name })
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
-  } catch (e) { console.error('Error updating brand section:', e) }
+  } catch (e) { unstable_rethrow(e); console.error('Error updating brand section:', e) }
 }
 
 export async function deleteBrandSection(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   const redirectTo = (formData.get('redirectTo') as string) || '/admin?tab=merken'
@@ -118,12 +142,14 @@ export async function deleteBrandSection(formData: FormData) {
     await BrandSection.deleteOne({ id })
     // Unset sectionId on brands in this section
     await Brand.updateMany({ sectionId: id }, { $unset: { sectionId: 1 } })
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
-  } catch (e) { console.error('Error deleting brand section:', e) }
+  } catch (e) { unstable_rethrow(e); console.error('Error deleting brand section:', e) }
 }
 
 export async function addDevice(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   const name = formData.get('name') as string
@@ -171,13 +197,16 @@ export async function addDevice(formData: FormData) {
     
     await Promise.all(repairPromises)
     
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error adding device:', error)
   }
 }
 
 export async function ensureStandardRepairs(deviceId: string) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   try {
@@ -206,13 +235,16 @@ export async function ensureStandardRepairs(deviceId: string) {
     })
     
     await Promise.all(repairPromises)
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error ensuring standard repairs:', error)
   }
 }
 
 export async function deleteDevice(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   if (!id) return
@@ -220,13 +252,16 @@ export async function deleteDevice(formData: FormData) {
   try {
     await Device.deleteOne({ id })
     await Repair.deleteMany({ deviceId: id })
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error deleting device:', error)
   }
 }
 
 export async function updateDevice(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   const name = formData.get('name') as string
@@ -252,14 +287,17 @@ export async function updateDevice(formData: FormData) {
       update.typeOrder = (lastType?.[0]?.typeOrder ?? -1) + 1
     }
     if (Object.keys(update).length) await Device.updateOne({ id }, update)
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error updating device:', error)
   }
 }
 
 export async function addRepair(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   const name = formData.get('name') as string
@@ -277,13 +315,16 @@ export async function addRepair(formData: FormData) {
       name,
       price
     })
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error adding repair:', error)
   }
 }
 
 export async function updateRepairPrice(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   const id = formData.get('id') as string
@@ -309,17 +350,20 @@ export async function updateRepairPrice(formData: FormData) {
       repair.screenQualities = list
     }
     await repair.save()
-    revalidatePath('/admin')
+    refreshAdmin()
     if (redirectTo) {
       redirect(redirectTo)
     }
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error updating repair:', error)
   }
 }
 
 // Screen qualities management for the specific repair "Beeldscherm en glas"
 export async function addScreenQuality(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const repairId = formData.get('repairId') as string
   const name = (formData.get('name') as string)?.trim()
@@ -339,14 +383,17 @@ export async function addScreenQuality(formData: FormData) {
     }
     repair.screenQualities = list
     await repair.save()
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
   } catch (e) {
+    unstable_rethrow(e)
     console.error('Error adding screen quality:', e)
   }
 }
 
 export async function toggleScreenQuality(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const repairId = formData.get('repairId') as string
   const name = (formData.get('name') as string)?.trim()
@@ -361,14 +408,17 @@ export async function toggleScreenQuality(formData: FormData) {
     list.forEach(q => { if (q.name === name) q.enabled = enabled })
     repair.screenQualities = list
     await repair.save()
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
   } catch (e) {
+    unstable_rethrow(e)
     console.error('Error toggling screen quality:', e)
   }
 }
 
 export async function updateScreenQualityPrice(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const repairId = formData.get('repairId') as string
   const name = (formData.get('name') as string)?.trim()
@@ -387,14 +437,17 @@ export async function updateScreenQualityPrice(formData: FormData) {
       repair.price = price
     }
     await repair.save()
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
   } catch (e) {
+    unstable_rethrow(e)
     console.error('Error updating screen quality price:', e)
   }
 }
 
 export async function deleteScreenQuality(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const repairId = formData.get('repairId') as string
   const name = (formData.get('name') as string)?.trim()
@@ -412,22 +465,26 @@ export async function deleteScreenQuality(formData: FormData) {
     const list: any[] = (repair.screenQualities || []).filter(q => q.name !== name)
     repair.screenQualities = list
     await repair.save()
-    revalidatePath('/admin')
+    refreshAdmin()
     redirect(redirectTo)
   } catch (e) {
+    unstable_rethrow(e)
     console.error('Error deleting screen quality:', e)
   }
 }
 
 export async function deleteRepair(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   if (!id) return
   
   try {
     await Repair.deleteOne({ id })
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error deleting repair:', error)
   }
 }
@@ -435,6 +492,8 @@ export async function deleteRepair(formData: FormData) {
 // Repair Type Actions
 
 export async function addRepairType(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   const name = formData.get('name') as string
@@ -480,14 +539,17 @@ export async function addRepairType(formData: FormData) {
     
     await Promise.all(repairPromises)
     
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error adding repair type:', error)
   }
 }
 
 // Ensure every existing device has all repair types as device repairs
 export async function syncRepairsToAllDevices(formData?: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   const redirectTo = (formData?.get?.('redirectTo') as string) || '/admin?tab=reparaties'
@@ -528,14 +590,17 @@ export async function syncRepairsToAllDevices(formData?: FormData) {
       if (ops.length) await Repair.insertMany(ops)
     }
 
-    revalidatePath('/admin')
+    refreshAdmin()
     if (redirectTo) redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error syncing repairs to all devices:', error)
   }
 }
 
 export async function updateRepairType(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   
   const id = formData.get('id') as string
@@ -564,13 +629,16 @@ export async function updateRepairType(formData: FormData) {
       await Repair.updateMany({ name: oldName }, { name: name })
     }
     
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error updating repair type:', error)
   }
 }
 
 export async function deleteRepairType(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const id = formData.get('id') as string
   const name = formData.get('name') as string
@@ -593,14 +661,17 @@ export async function deleteRepairType(formData: FormData) {
       await Repair.deleteMany({ name: nameToDelete })
     }
     
-    revalidatePath('/admin')
+    refreshAdmin()
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error deleting repair type:', error)
   }
 }
 
 // Order / Sorting Actions
 export async function reorderItem(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   const entity = formData.get('entity') as string // 'brand' | 'device' | 'repair' | 'repairType' | 'brandSection'
@@ -747,15 +818,18 @@ export async function reorderItem(formData: FormData) {
       await BrandSection.updateOne({ id }, { $set: { order: newOrder } })
     }
 
-    revalidatePath('/admin')
+    refreshAdmin()
     if (redirectTo) redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error reordering item:', error)
   }
 }
 
 // Bulk save explicit order using provided id sequence
 export async function saveOrderSequence(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   const entity = formData.get('entity') as string // 'brand' | 'device' | 'repair' | 'repairType'
@@ -812,6 +886,7 @@ export async function saveOrderSequence(formData: FormData) {
           }))
           if (repairOps.length) await Repair.bulkWrite(repairOps as any)
         } catch (e) {
+          unstable_rethrow(e)
           console.error('Error propagating repair order from types:', e)
         }
         break
@@ -822,15 +897,18 @@ export async function saveOrderSequence(formData: FormData) {
         break
     }
 
-    revalidatePath('/admin')
+    refreshAdmin()
     if (redirectTo) redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error saving order sequence:', error)
   }
 }
 
 // Save device order per brand based on a flat ordered list of device ids
 export async function saveDeviceOrderByBrand(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   const ordered = (formData.get('ordered') as string) || ''
@@ -859,15 +937,18 @@ export async function saveDeviceOrderByBrand(formData: FormData) {
     })
     if (bulk.length) await Device.bulkWrite(bulk)
 
-    revalidatePath('/admin')
+    refreshAdmin()
     if (redirectTo) redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error saving device order by brand:', error)
   }
 }
 
 // Save device order per type based on a flat ordered list of device ids
 export async function saveDeviceOrderByType(formData: FormData) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   const ordered = (formData.get('ordered') as string) || ''
@@ -894,9 +975,10 @@ export async function saveDeviceOrderByType(formData: FormData) {
     })
     if (bulk.length) await Device.bulkWrite(bulk)
 
-    revalidatePath('/admin')
+    refreshAdmin()
     if (redirectTo) redirect(redirectTo)
   } catch (error) {
+    unstable_rethrow(error)
     console.error('Error saving device order by type:', error)
   }
 }

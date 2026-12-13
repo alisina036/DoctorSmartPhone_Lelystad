@@ -3,8 +3,11 @@ import connectDB from "@/lib/mongodb"
 import { VitrineItem } from "@/lib/models/VitrineItem"
 import { cookies } from "next/headers"
 import { getAdminSessionCookieName, verifyAdminSessionToken } from "@/lib/admin-session"
+import { hasDatabase } from "@/lib/database"
+import { mockVitrineItems } from "@/lib/mock-data"
 
 export async function GET(request: NextRequest) {
+  if (!hasDatabase()) return NextResponse.json(mockVitrineItems)
   try {
     await connectDB()
 

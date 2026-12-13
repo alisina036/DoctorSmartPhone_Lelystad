@@ -1,107 +1,91 @@
 "use client"
 
+import { DesktopRepairMenu, MobileRepairMenu, useRepairMenu } from "@/components/repair-menu"
+import { siteConfig } from "@/config/siteConfig"
 import Link from "next/link"
+import ThemeToggle from "@/components/theme-toggle"
 import Image from "next/image"
 import { useState, useEffect } from "react"
-import { Menu, X, Star, StarHalf } from "lucide-react"
+import { Menu, X, Star } from "lucide-react"
+
+const LINKS_BEFORE = [["/", "Home"], ["/over-ons", "Over ons"]]
+const LINKS_AFTER = [["/vitrine", "Vitrine"], ["/contact", "Contact"]]
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [animateButton, setAnimateButton] = useState(false)
 
+  const repairMenu = useRepairMenu()
+
   useEffect(() => {
     setAnimateButton(true)
   }, [])
 
+  const close = () => setMobileMenuOpen(false)
+  const navLinks = (items, className) =>
+    items.map(([href, label]) => (
+      <Link key={href} href={href} className={className} onClick={close}>
+        {label}
+      </Link>
+    ))
+
   return (
-    <header className="bg-white border-b border-border sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
-          {/* Logo + rating */}
-          <div className="flex items-center">
-            <Link href="/" aria-label="Doctor Smartphone" className="flex items-center">
-              <Image
-                src="/doctor-smartphone-logo..png"
-                alt="Doctor Smartphone"
-                width={225}
-                height={43}
-                priority
-                className="h-[50px] w-auto select-none drop-shadow-sm"
-              />
-            </Link>
-          </div>
-
-          {/* Desktop Navigation + Rating Card */}
-          <div className="hidden md:flex items-center gap-6">
-            <nav className="flex items-center gap-8">
-              <Link href="/" className="header-link">
-                Home
-              </Link>
-              <Link href="/over-ons" className="header-link">
-                Over ons
-              </Link>
-              <Link href="/vitrine" className="header-link">
-                Vitrine
-              </Link>
-              {/* Apparaten & Prijzen verwijderd op verzoek */}
-              <Link href="/contact" className="header-link">
-                Contact
-              </Link>
-            </nav>
-            <div className="flex items-center gap-3 rounded-lg border border-muted-foreground/20 bg-muted/50 px-3 py-2 shadow-sm">
-              <div className="flex items-center gap-1 text-amber-500" aria-label="4,8 sterren">
-                <Star className="h-4 w-4 fill-amber-500" />
-                <Star className="h-4 w-4 fill-amber-500" />
-                <Star className="h-4 w-4 fill-amber-500" />
-                <Star className="h-4 w-4 fill-amber-500" />
-                <StarHalf className="h-4 w-4 fill-amber-500" />
-              </div>
-              <div className="text-xs leading-tight">
-                <div className="font-semibold text-foreground">4,8 sterren rating</div>
-                <div className="text-muted-foreground">op Google</div>
-              </div>
-              <div className="flex items-center gap-1">
-                <Image src="/logos/google.svg" alt="Google" width={20} height={20} />
-                <span className="text-xs font-medium text-foreground">Google</span>
-              </div>
-            </div>
-          </div>
-
-          {/* CTA Button */}
-          <Link
-            href="/contact"
-            className={`header-cta-button ${animateButton ? 'animate-pulse-once' : ''}`}
-          >
-            Afspraak Maken
+    <header className="sticky top-0 z-50 border-b border-border bg-card">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
+        <div className="flex h-20 items-center justify-between gap-3">
+          {/* Het logo heeft donkere letters: in dark mode krijgt het een wit vlak. */}
+          <Link href="/" aria-label={siteConfig.name} className="flex min-w-0 items-center rounded-md dark:bg-[#fff] dark:px-2 dark:py-1" onClick={close}>
+            <Image
+              src={siteConfig.logo.src}
+              alt={siteConfig.name}
+              width={siteConfig.logo.width}
+              height={siteConfig.logo.height}
+              priority
+              className="h-auto w-[190px] max-w-full select-none sm:w-[230px]"
+            />
           </Link>
 
-          {/* Mobile Menu Button */}
-          <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden text-foreground">
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          <nav aria-label="Hoofdmenu" className="hidden items-center gap-6 whitespace-nowrap xl:flex">
+            {navLinks(LINKS_BEFORE, "header-link")}
+            <DesktopRepairMenu menu={repairMenu} />
+            {navLinks(LINKS_AFTER, "header-link")}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {siteConfig.googleRating && (
+              <div
+                className="hidden items-center gap-2 whitespace-nowrap rounded-lg border border-border px-3 py-2 text-sm 2xl:flex"
+                title={`${siteConfig.googleRating} sterren op Google`}
+              >
+                <Star className="h-4 w-4 fill-amber-500 text-amber-500" aria-hidden="true" />
+                <span className="font-semibold">{siteConfig.googleRating}</span>
+                <span className="sr-only">sterren op</span>
+                <Image src="/logos/google.svg" alt="Google" width={18} height={18} />
+              </div>
+            )}
+            <ThemeToggle />
+            <Link href="/contact" className={`header-cta-button ${animateButton ? "animate-pulse-once" : ""}`}>
+              Afspraak Maken
+            </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? "Menu sluiten" : "Menu openen"}
+              aria-expanded={mobileMenuOpen}
+              className="flex h-10 w-10 items-center justify-center text-foreground xl:hidden"
+            >
+              {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            </button>
+          </div>
         </div>
 
-        {/* Mobile Menu */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-border animate-slideDown">
-            <nav className="flex flex-col gap-4">
-              <Link href="/" className="mobile-header-link">
-                Home
-              </Link>
-              <Link href="/over-ons" className="mobile-header-link">
-                Over ons
-              </Link>
-              <Link href="/vitrine" className="mobile-header-link">
-                Vitrine
-              </Link>
-              {/* Apparaten & Prijzen verwijderd op verzoek */}
-              <Link href="/contact" className="mobile-header-link">
-                Contact
-              </Link>
-              <Link
-                href="/contact"
-                className="mobile-header-cta-button"
-              >
+          <div className="max-h-[calc(100dvh-5rem)] overflow-y-auto border-t border-border py-4 xl:hidden">
+            <nav aria-label="Mobiel menu" className="flex flex-col gap-2">
+              {navLinks(LINKS_BEFORE, "mobile-header-link")}
+              <MobileRepairMenu menu={repairMenu} onNavigate={close} />
+              {navLinks(LINKS_AFTER, "mobile-header-link")}
+              <Link href="/contact" className="mobile-header-cta-button md:hidden" onClick={close}>
                 Afspraak Maken
               </Link>
             </nav>

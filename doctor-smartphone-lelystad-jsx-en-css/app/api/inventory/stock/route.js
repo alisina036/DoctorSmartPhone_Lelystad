@@ -4,9 +4,11 @@ import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { InventoryProduct, StockMutation, StockAlert } from '@/lib/models/Inventory'
 import mongoose from 'mongoose'
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 // POST - Voorraad mutatie (inkoop, verkoop, correctie, retour)
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()
@@ -105,6 +107,7 @@ export async function POST(request) {
 
 // GET - Haal stock mutations op
 export async function GET(request) {
+  if (!hasDatabase()) return NextResponse.json([])
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)

@@ -3,9 +3,12 @@ import { nanoid } from "nanoid"
 import connectDB from "@/lib/mongodb"
 import { HeroCarousel } from "@/lib/models/HeroCarousel"
 import { deleteCloudinaryImageByUrl } from "@/lib/cloudinary"
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
+import { mockCarouselItems } from "@/lib/mock-data"
 
 // GET - Haal alle carousel items op
 export async function GET() {
+  if (!hasDatabase()) return NextResponse.json(mockCarouselItems)
   try {
     await connectDB()
     const items = await HeroCarousel.find({ isActive: true }).sort({ order: 1, createdAt: -1 }).lean()
@@ -18,6 +21,7 @@ export async function GET() {
 
 // POST - Voeg nieuw carousel item toe
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const body = await request.json()
@@ -38,6 +42,7 @@ export async function POST(request) {
 
 // PUT - Update carousel item
 export async function PUT(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const body = await request.json()
@@ -62,6 +67,7 @@ export async function PUT(request) {
 
 // DELETE - Verwijder carousel item
 export async function DELETE(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)

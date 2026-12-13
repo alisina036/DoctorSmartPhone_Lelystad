@@ -1,3 +1,4 @@
+import { siteConfig, telHref, whatsappHref, mailHref, filledOpeningHours } from "@/config/siteConfig"
 import Link from "next/link"
 import { Phone, Mail, MapPin, Clock } from "lucide-react"
 
@@ -52,24 +53,28 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2">
                 <Phone className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span className="text-gray-300">0320 – 410 140</span>
+                <a href={telHref} className="text-gray-300 hover:text-primary">{siteConfig.phone.display}</a>
               </li>
               <li className="flex items-start gap-2">
                 <Phone className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-300">
-                  WhatsApp: 06 49 99 04 44
+                  <a href={whatsappHref} className="hover:text-primary">WhatsApp: {siteConfig.whatsapp.display}</a>
                   <br />
-                  <span className="text-gray-400">U kunt ons ook bereiken via Whatsapp!</span>
+                  <span className="text-gray-400">{siteConfig.whatsapp.note}</span>
                 </span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Mail className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <a href={mailHref} className="text-gray-300 hover:text-primary break-all">{siteConfig.email}</a>
               </li>
               <li className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-300">
-                  Doctor Smartphone Lelystad
+                  {siteConfig.name}
                   <br />
-                  De Wissel 15
+                  {siteConfig.address.street}
                   <br />
-                  8232 DM Lelystad
+                  {siteConfig.address.postalCode} {siteConfig.address.city}
                 </span>
               </li>
             </ul>
@@ -79,16 +84,12 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-bold mb-4">Openingstijden</h3>
             <ul className="space-y-2 text-sm text-gray-300">
-              <li className="flex items-center gap-2">
-                <Clock className="w-4 h-4 flex-shrink-0" />
-                <span>Maandag: 12:00 – 18:00</span>
-              </li>
-              <li className="pl-6">Dinsdag: 10:00 – 18:00</li>
-              <li className="pl-6">Woensdag: 10:00 – 18:00</li>
-              <li className="pl-6">Donderdag: 10:00 – 20:00</li>
-              <li className="pl-6">Vrijdag: 10:00 – 18:00</li>
-              <li className="pl-6">Zaterdag: 10:00 – 17:00</li>
-              <li className="pl-6">Zondag: gesloten</li>
+              {filledOpeningHours.map(({ day, hours }, index) => (
+                <li key={day} className={index === 0 ? "flex items-center gap-2" : "pl-6"}>
+                  {index === 0 && <Clock className="w-4 h-4 flex-shrink-0" />}
+                  <span>{day}: {hours}</span>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

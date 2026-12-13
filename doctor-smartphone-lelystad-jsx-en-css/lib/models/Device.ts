@@ -20,4 +20,8 @@ const DeviceSchema = new Schema<IDevice>({
   typeOrder: { type: Number, default: 0 },
 }, { timestamps: true })
 
+DeviceSchema.index({ brandId: 1, order: 1 })
+DeviceSchema.index({ type: 1, brandId: 1 })
+DeviceSchema.index({ order: 1, name: 1 })
+
 export const Device: Model<IDevice> = mongoose.models.Device || mongoose.model<IDevice>('Device', DeviceSchema)

@@ -3,8 +3,10 @@ export const runtime = "nodejs"
 import { NextResponse } from "next/server"
 import connectDB from "@/lib/mongodb"
 import { Product } from "@/lib/models/Product"
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   await connectDB()
   const payload = await request.json()
   const productId = String(payload?.productId || "").trim()

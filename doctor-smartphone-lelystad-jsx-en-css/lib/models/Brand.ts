@@ -16,4 +16,7 @@ const BrandSchema = new Schema<IBrand>({
   sectionId: { type: String },
 }, { timestamps: true })
 
+BrandSchema.index({ order: 1, name: 1 })
+BrandSchema.index({ sectionId: 1 })
+
 export const Brand: Model<IBrand> = mongoose.models.Brand || mongoose.model<IBrand>('Brand', BrandSchema)

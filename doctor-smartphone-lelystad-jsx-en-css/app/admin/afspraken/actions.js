@@ -1,9 +1,12 @@
 "use server"
 
+import { siteConfig, fullAddress, isFilled } from "@/config/siteConfig"
 import { revalidatePath } from "next/cache"
 import connectDB from "@/lib/mongodb"
 import { Appointment, ensureAppointmentIndexes } from "@/lib/models/Appointment"
 import nodemailer from "nodemailer"
+import { hasDatabase } from '@/lib/database'
+import { requireAdmin } from "@/lib/require-admin"
 
 function addDays(date, days) {
   const d = new Date(date)
@@ -38,7 +41,7 @@ function getFromEmail() {
     process.env.APPOINTMENTS_FROM_EMAIL ||
     process.env.GMAIL_USER ||
     process.env.SMTP_USER ||
-    "no-reply@doctorsmartphone.nl"
+    (isFilled(siteConfig.email) ? siteConfig.email : undefined)
   )
 }
 
@@ -70,7 +73,7 @@ function getTransporter() {
 }
 
 function renderDeletedCustomerEmailHtml({ naam, appointmentDate, apparaat, probleem, kind }) {
-  const brand = "#3ca0de"
+  const brand = siteConfig.colors.primary
   const safeName = escapeHtml(naam || "")
   const safeDevice = escapeHtml(apparaat || "-")
   const safeModel = escapeHtml(probleem || "-")
@@ -95,7 +98,7 @@ function renderDeletedCustomerEmailHtml({ naam, appointmentDate, apparaat, probl
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;">
             <tr>
               <td style="padding:18px 20px;border-radius:16px 16px 0 0;background:${brand};color:#ffffff;">
-                <div style="font-size:18px;font-weight:800;line-height:1.2;">Doctor Smartphone Lelystad</div>
+                <div style="font-size:18px;font-weight:800;line-height:1.2;">${siteConfig.name}</div>
                 <div style="font-size:12px;opacity:0.92;margin-top:6px;">${escapeHtml(title)}</div>
               </td>
             </tr>
@@ -130,8 +133,8 @@ function renderDeletedCustomerEmailHtml({ naam, appointmentDate, apparaat, probl
 
                 <div style="margin-top:22px;padding-top:16px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;line-height:1.6;">
                   <div style="font-weight:700;color:#111827;">Contact</div>
-                  <div>Telefoon: <a href="tel:+31320410140" style="color:${brand};text-decoration:none;">0320 – 410 140</a> • WhatsApp: <a href="https://wa.me/31649990444" style="color:${brand};text-decoration:none;">06 49 99 04 44</a></div>
-                  <div>Adres: De Wissel 15, 8232 DM Lelystad</div>
+                  <div>Telefoon: ${siteConfig.phone.display} • WhatsApp: ${siteConfig.whatsapp.display}</div>
+                  <div>Adres: ${fullAddress}</div>
                 </div>
               </td>
             </tr>
@@ -157,8 +160,8 @@ async function sendAppointmentDeletedEmail({ appointment, kind }) {
   const dateNl = formatDateNl(appointment?.appointmentDate)
   const subject =
     kind === "hard"
-      ? `Afspraak definitief verwijderd (${dateNl}) - Doctor Smartphone`
-      : `Afspraak verwijderd (${dateNl}) - Doctor Smartphone`
+      ? `Afspraak definitief verwijderd (${dateNl}) - ${siteConfig.name}`
+      : `Afspraak verwijderd (${dateNl}) - ${siteConfig.name}`
 
   const text = [
     `Hoi ${String(appointment?.naam || "").trim()},`,
@@ -174,7 +177,7 @@ async function sendAppointmentDeletedEmail({ appointment, kind }) {
     "Als dit niet klopt of je wilt een nieuwe afspraak maken, neem contact met ons op.",
     "",
     "Met vriendelijke groet,",
-    "Doctor Smartphone Lelystad",
+    siteConfig.name,
   ].join("\n")
 
   const html = renderDeletedCustomerEmailHtml({
@@ -195,6 +198,8 @@ async function sendAppointmentDeletedEmail({ appointment, kind }) {
 }
 
 export async function listAppointments() {
+  await requireAdmin()
+  if (!hasDatabase()) return []
   await connectDB()
 
   // Ensure collection indexes are in a good state (best-effort)
@@ -209,6 +214,8 @@ export async function listAppointments() {
 }
 
 export async function softDeleteAppointment(id) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
   const now = new Date()
   const deleteAfter = addDays(now, 7)
@@ -230,6 +237,8 @@ export async function softDeleteAppointment(id) {
 }
 
 export async function restoreAppointment(id) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   await Appointment.updateOne(
@@ -241,6 +250,8 @@ export async function restoreAppointment(id) {
 }
 
 export async function hardDeleteAppointment(id) {
+  await requireAdmin()
+  if (!hasDatabase()) return
   await connectDB()
 
   const existing = await Appointment.findById(id).lean()

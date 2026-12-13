@@ -6,9 +6,17 @@ import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select"
+import DeviceImage from "@/components/device-image"
+import { fetchCatalog } from "@/lib/catalog-client"
+import { createIndex, search, tokenize } from "@/lib/fuzzy"
+import CollapsibleGroup from "@/components/collapsible-group"
+import { groupBySeries } from "@/lib/device-series"
+import { groupByCategory } from "@/lib/repair-categories"
 import { vitrineTypes } from "@/lib/vitrine-data"
+import BrandLogo from "@/components/brand-logo"
+import { repairIcon } from '@/lib/repair-icon'
 
-export default function DeviceSelector() {
+export default function DeviceSelector({ initialBrandId }) {
   // --- STATE ---
   const [step, setStep] = useState(1) // 1 = Merk, 2 = Toestel, 3 = Reparatie
   const [searchQuery, setSearchQuery] = useState("")
@@ -17,6 +25,7 @@ export default function DeviceSelector() {
   const [devices, setDevices] = useState([])
   const [repairs, setRepairs] = useState([])
   const [repairTypes, setRepairTypes] = useState([])
+  const [loadingRepairs, setLoadingRepairs] = useState(false)
   
   const [selectedBrand, setSelectedBrand] = useState(null)
   const [selectedDevice, setSelectedDevice] = useState(null)
@@ -34,25 +43,25 @@ export default function DeviceSelector() {
       try {
         setIsLoading(true)
         // We halen de data op van de API endpoints die we al hebben
-        const [brandsRes, devicesRes, repairsRes, typesRes] = await Promise.all([
-          fetch('/api/brands'),
-          fetch('/api/devices'),
-          fetch('/api/repairs'),
-          fetch('/api/repair-types')
+        const [brandsData, devicesData, typesData] = await Promise.all([
+          fetchCatalog('/api/brands'),
+          fetchCatalog('/api/devices'),
+          fetchCatalog('/api/repair-types')
         ])
         
-        const brandsData = await brandsRes.json()
-        const devicesData = await devicesRes.json()
-        const repairsData = await repairsRes.json()
-        const typesData = await typesRes.json()
-
         const collator = new Intl.Collator('nl', { sensitivity: 'base' })
         const byOrderThenName = (a, b) => ((a.order ?? 0) - (b.order ?? 0)) || collator.compare(a.name, b.name)
 
         setBrands(Array.isArray(brandsData) ? [...brandsData].sort(byOrderThenName) : [])
         setDevices(Array.isArray(devicesData) ? [...devicesData].sort(byOrderThenName) : [])
-        setRepairs(Array.isArray(repairsData) ? [...repairsData].sort(byOrderThenName) : [])
         setRepairTypes(Array.isArray(typesData) ? [...typesData].sort(byOrderThenName) : [])
+
+        // Op een merkenpagina start de kiezer direct bij de modellen van dat merk.
+        const preselected = Array.isArray(brandsData) && brandsData.find((b) => b.id === initialBrandId)
+        if (preselected) {
+          setSelectedBrand(preselected)
+          setStep(2)
+        }
       } catch (error) {
         console.error("Fout bij laden data:", error)
         // Fallback data voor als de API faalt (zodat de site niet leeg is)
@@ -68,25 +77,55 @@ export default function DeviceSelector() {
     }
     
     loadData()
-  }, [])
+  }, [initialBrandId])
+
+  // Alleen de reparaties van het gekozen toestel ophalen (de catalogus telt duizenden regels).
+  useEffect(() => {
+    if (!selectedDevice) return
+    let cancelled = false
+    setRepairs([])
+    setLoadingRepairs(true)
+    fetch(`/api/repairs?deviceId=${encodeURIComponent(selectedDevice.id)}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled || !Array.isArray(data)) return
+        // Zelfde volgorde als de reparatiesoorten in het admin-paneel.
+        const typeOrder = new Map(repairTypes.map((t) => [t.name, t.order ?? 0]))
+        setRepairs(
+          [...data].sort(
+            (a, b) =>
+              (typeOrder.get(a.name) ?? 999) - (typeOrder.get(b.name) ?? 999) || a.name.localeCompare(b.name, "nl"),
+          ),
+        )
+      })
+      .catch((error) => console.error("Fout bij laden reparaties:", error))
+      .finally(() => !cancelled && setLoadingRepairs(false))
+    return () => {
+      cancelled = true
+    }
+  }, [selectedDevice, repairTypes])
 
   // --- LOGICA ---
 
-  // Filter logica voor zoeken
-  const getFilteredData = () => {
-    const query = searchQuery.toLowerCase().trim()
-    
-    if (!query) return null // Geen zoekopdracht = normale flow
+  // Fouttolerant zoeken; de index wordt maar één keer opgebouwd.
+  const { brandIndex, deviceIndex } = useMemo(() => {
+    const brandName = new Map(brands.map((b) => [b.id, b.name]))
+    return {
+      brandIndex: createIndex(brands, (b) => b.name, (b) => b.id),
+      deviceIndex: createIndex(devices, (d) => d.name, (d) => d.brandId).map((entry) => ({
+        ...entry,
+        words: [...new Set([...entry.words, ...tokenize(brandName.get(entry.item.brandId))])],
+      })),
+    }
+  }, [brands, devices])
 
-    // Zoek in alles
-    const foundBrands = brands.filter(b => b.name.toLowerCase().includes(query))
-    const foundDevices = devices.filter(d => d.name.toLowerCase().includes(query))
-    const foundRepairs = repairs.filter(r => r.name.toLowerCase().includes(query))
-
-    return { foundBrands, foundDevices, foundRepairs }
-  }
-
-  const searchResults = getFilteredData()
+  const searchResults = useMemo(
+    () =>
+      searchQuery.trim()
+        ? { foundBrands: search(brandIndex, searchQuery), foundDevices: search(deviceIndex, searchQuery).slice(0, 24) }
+        : null,
+    [searchQuery, brandIndex, deviceIndex],
+  )
 
   // Helper: target only the screen replacement repair
   const isScreenRepair = (name) => name === 'Scherm vervangen' || name === 'Beeldscherm en glas'
@@ -190,6 +229,85 @@ export default function DeviceSelector() {
     </div>
   )
 
+  const renderRepair = (repair) => {
+                        // Prijsbepaling: voor schermvervanging neem geselecteerde kwaliteit, anders gewone prijs
+                        let displayPrice = Number(repair.price || 0)
+                        let activeQuals = []
+                        let visibleQuals = []
+                        if (isScreenRepair(repair.name)) {
+                          activeQuals = (repair.screenQualities || []).filter(q => q.enabled)
+                          visibleQuals = activeQuals.length > 0 ? activeQuals : [{ name: 'Origineel', price: Number(repair.price || 0), enabled: true }]
+                          const selectedName = qualitySelection[repair.id] || visibleQuals[0].name
+                          const found = visibleQuals.find(q => q.name === selectedName) || visibleQuals[0]
+                          displayPrice = Number(found.price || 0)
+                        }
+                        const inCart = selectedRepairs.some(
+                          (it) => it.deviceId === selectedDevice?.id && it.repairId === repair.id,
+                        )
+                        return (
+                          <Card key={repair.id} className="p-4 rounded-xl flex flex-col gap-3 hover:shadow-md transition-shadow">
+                            <div className="flex items-start gap-3 min-w-0">
+                              <div className="w-10 h-10 bg-gray-50 dark:bg-[#fff] rounded-lg flex items-center justify-center overflow-hidden shrink-0">
+                                {(() => {
+                                  const t = repairTypes.find(t => t.name === repair.name)
+                                  const url = repairIcon(t?.imageUrl)
+                                  return url ? (
+                                    <img src={url} alt={repair.name} className="w-full h-full object-contain" />
+                                  ) : (
+                                    <Wrench className="w-4 h-4 text-[#3ca0de]" />
+                                  )
+                                })()}
+                              </div>
+                              <div className="min-w-0">
+                                <h4 className="font-semibold leading-tight text-sm line-clamp-2">
+                                  {repair.name}
+                                </h4>
+                                {isScreenRepair(repair.name) && (
+                                  <div className="mt-1">
+                                    <label className="text-[11px] text-gray-500 mr-2">Kies schermkwaliteit:</label>
+                                    <Select
+                                      value={qualitySelection[repair.id] || (visibleQuals?.[0]?.name || 'Origineel')}
+                                      onValueChange={(val) => setQualitySelection(prev => ({ ...prev, [repair.id]: val }))}
+                                    >
+                                      <SelectTrigger className="rounded-lg ring-1 ring-gray-200 bg-white shadow-sm hover:shadow-md px-2 py-1 text-[11px]">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent className="rounded-xl shadow-md">
+                                        {(visibleQuals || []).map(q => (
+                                          <SelectItem key={q.name} value={q.name}>
+                                            {q.name}{Number(q.price) > 0 ? ` — €${Number(q.price)}` : ""}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                )}
+                                {!isScreenRepair(repair.name) && (
+                                  <p className="text-[11px] text-gray-500">Klaar terwijl u wacht</p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex items-center justify-between gap-3 mt-auto pt-2">
+                              <div className="text-left leading-tight">
+                                <span className="block text-base font-bold text-[#3ca0de]">
+                                  {displayPrice > 0 ? `€${displayPrice}` : /diagnose/i.test(repair.name) ? "Gratis" : "Op aanvraag"}
+                                </span>
+                                {displayPrice > 0 && <span className="text-[10px] text-gray-400">incl. BTW</span>}
+                              </div>
+                              <Button
+                                size="sm"
+                                className="self-end"
+                                variant={inCart ? "secondary" : "default"}
+                                disabled={inCart || displayPrice <= 0}
+                                onClick={() => addRepair(repair)}
+                              >
+                                {inCart ? "Toegevoegd" : "Toevoegen"}
+                              </Button>
+                            </div>
+                          </Card>
+                        )
+  }
+
   if (isLoading) {
     return <div className="py-20 text-center text-gray-500">Laden...</div>
   }
@@ -210,7 +328,7 @@ export default function DeviceSelector() {
             <div className="max-w-xl mb-6 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
               <Input
-                placeholder="Zoek merk, toestel of reparatie..."
+                placeholder="Zoek merk of toestel..."
                 className="pl-10 h-12 text-lg border-gray-300 focus:border-[#3ca0de] focus:ring-[#3ca0de]"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -239,11 +357,7 @@ export default function DeviceSelector() {
                       >
                         <div className="flex flex-col items-center gap-3">
                           <div className="w-24 h-24 rounded-lg flex items-center justify-center overflow-hidden bg-gray-50">
-                            {device.imageUrl ? (
-                              <img src={device.imageUrl} alt={device.name} className="w-full h-full object-contain" />
-                            ) : (
-                              <Smartphone className="w-10 h-10 text-gray-600" />
-                            )}
+                            <DeviceImage src={device.imageUrl} alt={device.name} className="w-full h-full object-contain" />
                           </div>
                           <span className="font-semibold">{device.name}</span>
                         </div>
@@ -296,14 +410,8 @@ export default function DeviceSelector() {
                             onClick={() => selectBrand(brand)}
                             className="p-6 cursor-pointer hover:border-[#3ca0de] hover:shadow-lg transition-all flex flex-col items-center gap-4 group"
                           >
-                            <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center group-hover:bg-blue-50 transition-colors">
-                              {brand.imageUrl ? (
-                                <img src={brand.imageUrl} alt={brand.name} className="w-10 h-10 object-contain" />
-                              ) : (
-                                <span className="text-xl font-bold text-[#3ca0de]">{brand.name.substring(0,1)}</span>
-                              )}
-                            </div>
-                            <span className="font-semibold group-hover:text-[#3ca0de]">{brand.name}</span>
+                            <BrandLogo brand={brand} className="h-12 w-24 text-gray-800 group-hover:text-[#3ca0de]" />
+                            <span className="text-center font-semibold group-hover:text-[#3ca0de]">{brand.name}</span>
                           </Card>
                         ))}
                       </div>
@@ -324,14 +432,8 @@ export default function DeviceSelector() {
                                 onClick={() => selectBrand(brand)}
                                 className="p-6 cursor-pointer hover:border-[#3ca0de] hover:shadow-lg transition-all flex flex-col items-center gap-4 group"
                               >
-                                <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center group-hover:bg-blue-50 transition-colors">
-                                  {brand.imageUrl ? (
-                                    <img src={brand.imageUrl} alt={brand.name} className="w-10 h-10 object-contain" />
-                                  ) : (
-                                    <span className="text-xl font-bold text-[#3ca0de]">{brand.name.substring(0, 1)}</span>
-                                  )}
-                                </div>
-                                <span className="font-semibold group-hover:text-[#3ca0de]">{brand.name}</span>
+                                <BrandLogo brand={brand} className="h-12 w-24 text-gray-800 group-hover:text-[#3ca0de]" />
+                                <span className="text-center font-semibold group-hover:text-[#3ca0de]">{brand.name}</span>
                               </Card>
                             ))}
                         </div>
@@ -350,28 +452,12 @@ export default function DeviceSelector() {
                   </div>
                   <h3 className="text-xl font-bold mb-6">Kies uw {selectedBrand?.name} model</h3>
                   
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                    {[...devices]
-                      .filter(d => d.brandId === selectedBrand?.id)
-                      .map(device => (
-                        <Card 
-                          key={device.id}
-                          onClick={() => selectDevice(device)}
-                          className="p-6 min-h-[220px] cursor-pointer hover:ring-2 hover:ring-[#3ca0de] transition-all flex flex-col items-center justify-center text-center"
-                        >
-                          <div className="flex flex-col items-center gap-3">
-                            <div className="w-28 h-28 rounded-lg flex items-center justify-center overflow-hidden bg-gray-50">
-                              {device.imageUrl ? (
-                                <img src={device.imageUrl} alt={device.name} className="w-full h-full object-contain" />
-                              ) : (
-                                <Smartphone className="w-10 h-10 text-gray-600" />
-                              )}
-                            </div>
-                            <span className="font-semibold">{device.name}</span>
-                          </div>
-                        </Card>
-                    ))}
-                  </div>
+                  <SeriesPicker
+                    key={selectedBrand?.id}
+                    brandId={selectedBrand?.id}
+                    devices={devices.filter((d) => d.brandId === selectedBrand?.id)}
+                    onSelect={selectDevice}
+                  />
                   {devices.filter(d => d.brandId === selectedBrand?.id).length === 0 && (
                     <p className="text-center text-gray-500">Geen toestellen gevonden.</p>
                   )}
@@ -388,89 +474,14 @@ export default function DeviceSelector() {
                   </div>
                   <h3 className="text-xl font-bold mb-6">Reparaties voor {selectedDevice?.name}</h3>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {[...repairs]
-                      .filter(r => r.deviceId === selectedDevice?.id)
-                      .map(repair => {
-                        // Prijsbepaling: voor schermvervanging neem geselecteerde kwaliteit, anders gewone prijs
-                        let displayPrice = Number(repair.price || 0)
-                        let activeQuals = []
-                        let visibleQuals = []
-                        if (isScreenRepair(repair.name)) {
-                          activeQuals = (repair.screenQualities || []).filter(q => q.enabled)
-                          visibleQuals = activeQuals.length > 0 ? activeQuals : [{ name: 'Origineel', price: Number(repair.price || 0), enabled: true }]
-                          const selectedName = qualitySelection[repair.id] || visibleQuals[0].name
-                          const found = visibleQuals.find(q => q.name === selectedName) || visibleQuals[0]
-                          displayPrice = Number(found.price || 0)
-                        }
-                        const inCart = selectedRepairs.some(
-                          (it) => it.deviceId === selectedDevice?.id && it.repairId === repair.id,
-                        )
-                        return (
-                          <Card key={repair.id} className="p-4 rounded-xl flex flex-col gap-3 hover:shadow-md transition-shadow">
-                            <div className="flex items-start gap-3 min-w-0">
-                              <div className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden shrink-0">
-                                {(() => {
-                                  const t = repairTypes.find(t => t.name === repair.name)
-                                  const url = t?.imageUrl
-                                  return url ? (
-                                    <img src={url} alt={repair.name} className="w-full h-full object-contain" />
-                                  ) : (
-                                    <Wrench className="w-4 h-4 text-[#3ca0de]" />
-                                  )
-                                })()}
-                              </div>
-                              <div className="min-w-0">
-                                <h4 className="font-semibold leading-tight text-sm line-clamp-2">
-                                  {repair.name}
-                                </h4>
-                                {isScreenRepair(repair.name) && (
-                                  <div className="mt-1">
-                                    <label className="text-[11px] text-gray-500 mr-2">Kies schermkwaliteit:</label>
-                                    <Select
-                                      value={qualitySelection[repair.id] || (visibleQuals?.[0]?.name || 'Origineel')}
-                                      onValueChange={(val) => setQualitySelection(prev => ({ ...prev, [repair.id]: val }))}
-                                    >
-                                      <SelectTrigger className="rounded-lg ring-1 ring-gray-200 bg-white shadow-sm hover:shadow-md px-2 py-1 text-[11px]">
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent className="rounded-xl shadow-md">
-                                        {(visibleQuals || []).map(q => (
-                                          <SelectItem key={q.name} value={q.name}>
-                                            {q.name} — €{Number(q.price || 0)}
-                                          </SelectItem>
-                                        ))}
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                )}
-                                {!isScreenRepair(repair.name) && (
-                                  <p className="text-[11px] text-gray-500">Klaar terwijl u wacht</p>
-                                )}
-                              </div>
-                            </div>
-                            <div className="flex items-center justify-between gap-3 mt-auto pt-2">
-                              <div className="text-left leading-tight">
-                                <span className="block text-base font-bold text-[#3ca0de]">
-                                  {displayPrice > 0 ? `€${displayPrice}` : "Op aanvraag"}
-                                </span>
-                                {displayPrice > 0 && <span className="text-[10px] text-gray-400">incl. BTW</span>}
-                              </div>
-                              <Button
-                                size="sm"
-                                className="self-end"
-                                variant={inCart ? "secondary" : "default"}
-                                disabled={inCart || displayPrice <= 0}
-                                onClick={() => addRepair(repair)}
-                              >
-                                {inCart ? "Toegevoegd" : "Toevoegen"}
-                              </Button>
-                            </div>
-                          </Card>
-                        )
-                      })}
-                  </div>
-                  {repairs.filter(r => r.deviceId === selectedDevice?.id).length === 0 && (
+                  <RepairCategories
+                    key={selectedDevice?.id}
+                    repairs={repairs.filter((r) => r.deviceId === selectedDevice?.id)}
+                    renderRepair={renderRepair}
+                    isSelected={(repair) => selectedRepairs.some((it) => it.deviceId === selectedDevice?.id && it.repairId === repair.id)}
+                  />
+                  {loadingRepairs && <p className="text-center text-gray-500">Reparaties laden...</p>}
+                  {!loadingRepairs && repairs.filter(r => r.deviceId === selectedDevice?.id).length === 0 && (
                     <p className="text-center text-gray-500">Geen reparaties gevonden.</p>
                   )}
                 </div>
@@ -543,3 +554,64 @@ export default function DeviceSelector() {
   )
 }
     
+function SeriesPicker({ brandId, devices, onSelect }) {
+  const series = groupBySeries(devices, brandId)
+  // Alleen de nieuwste serie staat open.
+  const [open, setOpen] = useState(series[0]?.label)
+
+  return (
+    <div className="space-y-2">
+      {series.map((group) => (
+        <CollapsibleGroup
+          key={group.label}
+          title={group.label}
+          meta={`${group.devices.length} ${group.devices.length === 1 ? "model" : "modellen"}`}
+          open={open === group.label}
+          onToggle={() => setOpen(open === group.label ? null : group.label)}
+        >
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {group.devices.map((device) => (
+              <button
+                type="button"
+                key={device.id}
+                onClick={() => onSelect(device)}
+                className="flex flex-col items-center gap-2 rounded-xl border bg-white p-3 text-center hover:border-[#3ca0de] hover:ring-2 hover:ring-[#3ca0de]"
+              >
+                <DeviceImage src={device.imageUrl} alt="" className="h-24 w-24 object-contain" />
+                <span className="text-sm font-semibold">{device.name}</span>
+              </button>
+            ))}
+          </div>
+        </CollapsibleGroup>
+      ))}
+    </div>
+  )
+}
+
+function RepairCategories({ repairs, renderRepair, isSelected }) {
+  const [open, setOpen] = useState("scherm")
+
+  return (
+    <div className="space-y-2">
+      {groupByCategory(repairs).map((category) => {
+        const chosen = category.items.filter(isSelected).length
+        return (
+          <CollapsibleGroup
+            key={category.id}
+            title={category.label}
+            meta={chosen > 0 ? `${chosen} gekozen` : `${category.items.length}`}
+            open={open === category.id}
+            onToggle={() => setOpen(open === category.id ? null : category.id)}
+          >
+            {category.id === "scherm" && (
+              <p className="mb-3 rounded-lg bg-brand-tint px-3 py-2 text-sm text-[#2d8bc7]">
+                Gratis diagnose is altijd inbegrepen.
+              </p>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">{category.items.map(renderRepair)}</div>
+          </CollapsibleGroup>
+        )
+      })}
+    </div>
+  )
+}

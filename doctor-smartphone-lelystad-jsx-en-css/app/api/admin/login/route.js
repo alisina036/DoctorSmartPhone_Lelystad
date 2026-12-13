@@ -5,7 +5,6 @@ import {
   createAdminSessionToken,
   getAdminSessionCookieName,
   getAdminSessionMaxAgeSeconds,
-  ensureAdminUserExists,
   validateAdminCredentials,
 } from "@/lib/admin-session"
 
@@ -79,15 +78,11 @@ async function sendLoginNotification(request, email) {
   `
 
   await transporter.sendMail({
-    from: process.env.SMTP_USER || process.env.GMAIL_USER || "no-reply@doctorsmartphone.nl",
+    from: process.env.SMTP_USER || process.env.GMAIL_USER || undefined,
     to,
     subject,
     html,
   })
-}
-
-function redirectTo(path, requestUrl) {
-  return NextResponse.redirect(new URL(path, requestUrl))
 }
 
 function setSessionCookie(res, user) {
@@ -100,48 +95,18 @@ function setSessionCookie(res, user) {
   })
 }
 
-function getRedirect(searchParams, fallback) {
-  const redir = searchParams?.get("redirect") || fallback
-  if (typeof redir !== "string") return fallback
-  if (!redir.startsWith("/")) return fallback
-  return redir
-}
-
-export async function GET(request) {
-  const url = new URL(request.url)
-  const email = url.searchParams.get("email") || ""
-  const password = url.searchParams.get("password") || ""
-  const redirect = getRedirect(url.searchParams, "/admin")
-
-  await ensureAdminUserExists()
-  const user = await validateAdminCredentials(email, password)
-  if (!user) {
-    return redirectTo(`${redirect}?error=1`, request.url)
-  }
-
-  const res = redirectTo(redirect, request.url)
-  setSessionCookie(res, user)
-  try {
-    await sendLoginNotification(request, email)
-  } catch {}
-  return res
-}
-
 export async function POST(request) {
   const form = await request.formData()
   const email = String(form.get("email") || "")
   const password = String(form.get("password") || "")
   const redirect = String(form.get("redirect") || "/admin")
+  const safeRedirect = redirect === "/admin" || redirect.startsWith("/admin/") ? redirect : "/admin"
 
-  const safeRedirect = redirect.startsWith("/") ? redirect : "/admin"
+  const user = validateAdminCredentials(email, password)
+  // 303: de browser volgt met een GET.
+  if (!user) return NextResponse.redirect(new URL("/admin?error=1", request.url), 303)
 
-  await ensureAdminUserExists()
-  const user = await validateAdminCredentials(email, password)
-  if (!user) {
-    return redirectTo(`${safeRedirect}?error=1`, request.url)
-  }
-
-  const res = redirectTo(safeRedirect, request.url)
+  const res = NextResponse.redirect(new URL(safeRedirect, request.url), 303)
   setSessionCookie(res, user)
   try {
     await sendLoginNotification(request, email)

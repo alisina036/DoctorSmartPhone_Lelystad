@@ -1,11 +1,13 @@
 export const runtime = "nodejs"
 
+import { siteConfig, fullAddress, isFilled } from "@/config/siteConfig"
 import { NextResponse } from 'next/server'
 import nodemailer from 'nodemailer'
 import { addDays, addMonths, format, isAfter, isBefore, isValid, parseISO, startOfDay } from 'date-fns'
 import { resolveMx } from 'dns/promises'
 import connectDB from '@/lib/mongodb'
 import { Appointment, ensureAppointmentIndexes } from '@/lib/models/Appointment'
+import { hasDatabase } from '@/lib/database'
 
 function mongoHintFromError(err) {
   const fallback =
@@ -77,7 +79,7 @@ function mongoHintFromError(err) {
 }
 
 function getAdminRecipientEmail() {
-  return process.env.APPOINTMENTS_TO_EMAIL || 'alisinamohammadi32@gmail.com'
+  return process.env.APPOINTMENTS_TO_EMAIL || (isFilled(siteConfig.email) ? siteConfig.email : '')
 }
 
 function getFromEmail() {
@@ -85,7 +87,7 @@ function getFromEmail() {
     process.env.APPOINTMENTS_FROM_EMAIL ||
     process.env.GMAIL_USER ||
     process.env.SMTP_USER ||
-    'no-reply@doctorsmartphone.nl'
+    (isFilled(siteConfig.email) ? siteConfig.email : undefined)
   )
 }
 
@@ -172,7 +174,7 @@ async function hasValidEmailDomain(email) {
 function emailLayout({ title, preheader, bodyHtml }) {
   const safeTitle = escapeHtml(title)
   const safePreheader = escapeHtml(preheader || '')
-  const brand = '#3ca0de'
+  const brand = siteConfig.colors.primary
   const font =
     'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji"'
 
@@ -194,7 +196,7 @@ function emailLayout({ title, preheader, bodyHtml }) {
           <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:600px;max-width:600px;">
             <tr>
               <td style="padding:18px 20px;border-radius:16px 16px 0 0;background:${brand};color:#ffffff;">
-                <div style="font-size:18px;font-weight:800;line-height:1.2;letter-spacing:0.2px;">Doctor Smartphone Lelystad</div>
+                <div style="font-size:18px;font-weight:800;line-height:1.2;letter-spacing:0.2px;">${siteConfig.name}</div>
                 <div style="font-size:12px;opacity:0.92;margin-top:6px;">Afspraak aanvraag via de website</div>
               </td>
             </tr>
@@ -205,8 +207,8 @@ function emailLayout({ title, preheader, bodyHtml }) {
 
                 <div style="margin-top:22px;padding-top:16px;border-top:1px solid #e5e7eb;color:#6b7280;font-size:12px;line-height:1.6;">
                   <div style="font-weight:700;color:#111827;">Contact</div>
-                  <div>Telefoon: <a href="tel:+31320410140" style="color:${brand};text-decoration:none;">0320 – 410 140</a> • WhatsApp: <a href="https://wa.me/31649990444" style="color:${brand};text-decoration:none;">06 49 99 04 44</a></div>
-                  <div>Adres: De Wissel 15, 8232 DM Lelystad</div>
+                  <div>Telefoon: ${siteConfig.phone.display} • WhatsApp: ${siteConfig.whatsapp.display}</div>
+                  <div>Adres: ${fullAddress}</div>
                 </div>
               </td>
             </tr>
@@ -291,7 +293,7 @@ function renderCustomerEmailHtml({ naam, apparaat, probleem, formattedDateNl }) 
   `
 
   return emailLayout({
-    title: 'Bevestiging afspraak aanvraag - Doctor Smartphone',
+    title: `Bevestiging afspraak aanvraag - ${siteConfig.name}`,
     preheader: `We hebben je aanvraag ontvangen voor ${formattedDateNl}`,
     bodyHtml,
   })
@@ -341,7 +343,25 @@ export async function POST(request) {
 
   // Persist in DB (so it shows up in admin panel), independent from email config.
   let appointmentId = null
-  try {
+  if (!hasDatabase() && !getTransporter()) {
+    // Geen database en geen e-mail: de aanvraag kan nergens heen.
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { error: 'Online afspraken zijn nog niet actief. Neem telefonisch contact met ons op.' },
+        { status: 503 },
+      )
+    }
+    return NextResponse.json({
+      appointmentId,
+      demo: true,
+      adminEmailSent: false,
+      adminEmailError: 'demo-modus, aanvraag is niet opgeslagen',
+      customerEmailSent: false,
+      customerEmailError: 'demo-modus',
+    })
+  }
+
+  if (hasDatabase()) try {
     await connectDB()
 
     // Ensure collection indexes are in a good state (best-effort).
@@ -389,16 +409,9 @@ export async function POST(request) {
 
   const transporter = getTransporter()
   if (!transporter) {
-    return NextResponse.json(
-      {
-        error:
-          'Afspraak is opgeslagen, maar e-mail is nog niet geconfigureerd. Zet SMTP_* of GMAIL_USER/GMAIL_APP_PASSWORD in .env.local.',
-        hint:
-          'Voor Gmail: maak een App Password aan en zet GMAIL_USER en GMAIL_APP_PASSWORD. (Gewoon wachtwoord werkt meestal niet.)',
-        appointmentId,
-      },
-      { status: 500 },
-    )
+    // De aanvraag staat in het admin-paneel; voor de klant is dat geslaagd.
+    console.warn('Afspraak opgeslagen zonder e-mail: stel GMAIL_APP_PASSWORD of SMTP_* in.')
+    return NextResponse.json({ appointmentId, adminEmailSent: false, customerEmailSent: false })
   }
 
   let adminEmailSent = true
@@ -421,7 +434,7 @@ export async function POST(request) {
     bericht,
   ].join('\n')
 
-  const customerSubject = `Bevestiging afspraak aanvraag - Doctor Smartphone`
+  const customerSubject = `Bevestiging afspraak aanvraag - ${siteConfig.name}`
   const customerText = [
     `Hoi ${naam},`,
     '',
@@ -434,7 +447,7 @@ export async function POST(request) {
     'We nemen zo snel mogelijk contact met je op om de afspraak te bevestigen.',
     '',
     'Met vriendelijke groet,',
-    'Doctor Smartphone Lelystad',
+    siteConfig.name,
   ].join('\n')
 
   const adminHtml = renderAdminEmailHtml({

@@ -1,28 +1,19 @@
+import BrandLogo from "@/components/brand-logo"
 import "./logo-marquee.css"
 
 export default function LogoMarquee() {
   const logos = [
-    { src: "/logos/apple.png", alt: "Apple" },
-    { src: "/logos/samsung.png", alt: "Samsung" },
-    { src: "/logos/huawei.png", alt: "Huawei" },
-    { src: "/logos/xiaomi.png", alt: "Xiaomi" },
-    { src: "/logos/oppo.png", alt: "Oppo" },
-    { src: "/logos/oneplus.png", alt: "OnePlus" },
-  ]
-
-  const items = [...logos, ...logos, ...logos, ...logos]
+    ["apple", "Apple"], ["samsung", "Samsung"], ["google", "Google"], ["xiaomi", "Xiaomi"], ["oppo", "Oppo"],
+    ["oneplus", "OnePlus"], ["huawei", "Huawei"], ["sony", "Sony"], ["motorola", "Motorola"], ["nokia", "Nokia"], ["lg", "LG"],
+  ].map(([id, name]) => ({ id, name }))
 
   return (
     <section className="logo-marquee">
       <div className="logo-marquee__track" aria-label="Merken" role="list">
-        {items.map((logo, index) => (
-          <div
-            className="logo-marquee__item"
-            role="img"
-            aria-label={logo.alt}
-            key={`${logo.src}-${index}`}
-          >
-            <img src={logo.src} alt="" loading="lazy" />
+        {/* Twee keer achter elkaar voor een naadloze lus. */}
+        {[...logos, ...logos].map((brand, index) => (
+          <div className="logo-marquee__item" role="img" aria-label={brand.name} key={`${brand.id}-${index}`}>
+            <BrandLogo brand={brand} className="h-9 w-28" />
           </div>
         ))}
       </div>

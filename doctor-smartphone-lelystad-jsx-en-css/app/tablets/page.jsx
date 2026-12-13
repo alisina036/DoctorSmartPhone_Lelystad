@@ -1,7 +1,8 @@
-export const metadata = {
-  title: 'Tablets',
-}
+import DeviceOverview from "@/components/device-overview"
 
-export default function TabletsPage() {
-  return null
+export const dynamic = "force-dynamic"
+export const metadata = { title: "Tablets" }
+
+export default function Page() {
+  return <DeviceOverview type="tablet" title="Tablet reparatie" />
 }

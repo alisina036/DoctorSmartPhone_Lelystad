@@ -3,9 +3,11 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { Category, SubCategory } from '@/lib/models/Inventory'
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 // GET - Haal alle categorieën op
 export async function GET() {
+  if (!hasDatabase()) return NextResponse.json({ categories: [], subCategories: [] })
   try {
     await connectDB()
     
@@ -24,6 +26,7 @@ export async function GET() {
 
 // POST - Maak nieuwe categorie of subcategorie aan
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()
@@ -55,6 +58,7 @@ export async function POST(request) {
 
 // PUT - Update categorie of subcategorie
 export async function PUT(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()
@@ -95,6 +99,7 @@ export async function PUT(request) {
 
 // DELETE - Verwijder categorie of subcategorie
 export async function DELETE(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)

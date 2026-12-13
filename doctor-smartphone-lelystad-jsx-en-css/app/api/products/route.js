@@ -3,18 +3,21 @@ export const runtime = "nodejs"
 import { NextResponse } from "next/server"
 import connectDB from "@/lib/mongodb"
 import { Product } from "@/lib/models/Product"
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 function parseId(searchParams) {
   return String(searchParams?.get("id") || "").trim()
 }
 
 export async function GET() {
+  if (!hasDatabase()) return NextResponse.json({ products: [] })
   await connectDB()
   const products = await Product.find({}).sort({ name: 1 }).lean()
   return NextResponse.json({ products })
 }
 
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   await connectDB()
   const payload = await request.json()
   const product = payload?.product || payload
@@ -42,6 +45,7 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   await connectDB()
   const url = new URL(request.url)
   const id = parseId(url.searchParams)

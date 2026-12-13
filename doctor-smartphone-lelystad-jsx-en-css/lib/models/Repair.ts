@@ -31,4 +31,8 @@ const RepairSchema = new Schema<IRepair>({
   ],
 }, { timestamps: true })
 
+// Prijzen per toestel, in volgorde, en per reparatiesoort binnen een toestel.
+RepairSchema.index({ deviceId: 1, order: 1, name: 1 })
+RepairSchema.index({ name: 1 })
+
 export const Repair: Model<IRepair> = mongoose.models.Repair || mongoose.model<IRepair>('Repair', RepairSchema)

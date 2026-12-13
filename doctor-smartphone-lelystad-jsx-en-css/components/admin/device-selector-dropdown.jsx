@@ -1,5 +1,8 @@
 'use client'
 
+import { fuzzyFilter } from '@/lib/fuzzy'
+import DeviceImage from '@/components/device-image'
+
 import { useState } from 'react'
 import { ChevronDown, X, Smartphone } from 'lucide-react'
 
@@ -7,9 +10,7 @@ export default function DeviceSelectorDropdown({ value, onChange, devices = [] }
   const [isOpen, setIsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
 
-  const filteredDevices = devices.filter((device) =>
-    device.name.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  const filteredDevices = fuzzyFilter(devices, (device) => device.name, searchQuery)
 
   const selectedDevice = devices.find((d) => d._id === value)
 
@@ -37,7 +38,7 @@ export default function DeviceSelectorDropdown({ value, onChange, devices = [] }
             <>
               <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center overflow-hidden">
                 {selectedDevice.imageUrl ? (
-                  <img
+                  <DeviceImage
                     src={selectedDevice.imageUrl}
                     alt={selectedDevice.name}
                     className="w-full h-full object-contain"
@@ -96,15 +97,7 @@ export default function DeviceSelectorDropdown({ value, onChange, devices = [] }
                     }`}
                   >
                     <div className="w-full h-20 rounded bg-gray-100 flex items-center justify-center overflow-hidden mb-2 transition-all">
-                      {device.imageUrl ? (
-                        <img
-                          src={device.imageUrl}
-                          alt={device.name}
-                          className="w-full h-full object-contain p-1"
-                        />
-                      ) : (
-                        <Smartphone className="w-8 h-8 text-gray-600" />
-                      )}
+                      <DeviceImage src={device.imageUrl} alt={device.name} className="w-full h-full object-contain p-1" />
                     </div>
                     <span className="text-xs font-semibold text-gray-800 line-clamp-2 block">
                       {device.name}

@@ -1,8 +1,9 @@
 .logo-marquee {
-  background: #ffffff;
+  background: var(--card);
+  color: var(--foreground);
   overflow: hidden;
-  border-top: 1px solid #e5edf7;
-  border-bottom: 1px solid #e5edf7;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 28px 0 22px;
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
   font-weight: 700;
@@ -31,19 +32,6 @@
   padding: 4px 12px;
 }
 
-.logo-marquee__item img {
-  height: 46px;
-  width: auto;
-  object-fit: contain;
-  opacity: 0.9;
-  filter: grayscale(1) saturate(0) contrast(1.15);
-  transition: opacity 0.2s ease;
-}
-
-.logo-marquee__item img:hover {
-  opacity: 1;
-}
-
 @keyframes marquee {
   from {
     transform: translateX(0);
@@ -56,9 +44,5 @@
 @media (max-width: 768px) {
   .logo-marquee__track {
     gap: 28px;
-  }
-
-  .logo-marquee__item img {
-    height: 36px;
   }
 }

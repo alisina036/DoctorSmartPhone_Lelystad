@@ -4,12 +4,14 @@ import { NextResponse } from "next/server"
 import connectDB from "@/lib/mongodb"
 import { Invoice } from "@/lib/models/Invoice"
 import { VitrineItem } from "@/lib/models/VitrineItem"
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 function parseId(searchParams) {
   return String(searchParams?.get("id") || "").trim()
 }
 
 export async function GET() {
+  if (!hasDatabase()) return NextResponse.json({ invoices: [], lastNumber: 0 })
   await connectDB()
   const invoices = await Invoice.find({}).sort({ createdAt: -1 }).lean()
   const lastNumber = invoices.reduce((max, inv) => (Number(inv.number || 0) > max ? Number(inv.number || 0) : max), 0)
@@ -17,6 +19,7 @@ export async function GET() {
 }
 
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   await connectDB()
   const payload = await request.json()
   const invoice = payload?.invoice || payload
@@ -102,6 +105,7 @@ export async function POST(request) {
 }
 
 export async function DELETE(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   await connectDB()
   const url = new URL(request.url)
   const id = parseId(url.searchParams)
