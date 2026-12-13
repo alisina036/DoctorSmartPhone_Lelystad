@@ -15,6 +15,7 @@ import { updateVitrineStatusByImei } from "@/app/admin/vitrine/actions"
 import { vitrineKleuren, vitrineOpslag, vitrineStatussen } from "@/lib/vitrine-data"
 import { useToast } from "@/hooks/use-toast"
 import "./invoice-admin-page.css"
+import { repairIcon } from '@/lib/repair-icon'
 
 const shopInfo = {
   name: siteConfig.name,
@@ -1046,7 +1047,7 @@ export default function InvoiceAdminPage() {
                                         className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50 flex items-center gap-3"
                                       >
                                         {type.imageUrl ? (
-                                          <img src={type.imageUrl} alt="" className="w-6 h-6 object-contain" />
+                                          <img src={repairIcon(type.imageUrl)} alt="" className="w-6 h-6 object-contain dark:rounded dark:bg-[#fff]" />
                                         ) : (
                                           <span className="w-6 h-6 rounded bg-gray-100" />
                                         )}

@@ -14,6 +14,7 @@ import { groupBySeries } from "@/lib/device-series"
 import { groupByCategory } from "@/lib/repair-categories"
 import { vitrineTypes } from "@/lib/vitrine-data"
 import BrandLogo from "@/components/brand-logo"
+import { repairIcon } from '@/lib/repair-icon'
 
 export default function DeviceSelector({ initialBrandId }) {
   // --- STATE ---
@@ -246,10 +247,10 @@ export default function DeviceSelector({ initialBrandId }) {
                         return (
                           <Card key={repair.id} className="p-4 rounded-xl flex flex-col gap-3 hover:shadow-md transition-shadow">
                             <div className="flex items-start gap-3 min-w-0">
-                              <div className="w-10 h-10 bg-gray-50 rounded-lg flex items-center justify-center overflow-hidden shrink-0">
+                              <div className="w-10 h-10 bg-gray-50 dark:bg-[#fff] rounded-lg flex items-center justify-center overflow-hidden shrink-0">
                                 {(() => {
                                   const t = repairTypes.find(t => t.name === repair.name)
-                                  const url = t?.imageUrl
+                                  const url = repairIcon(t?.imageUrl)
                                   return url ? (
                                     <img src={url} alt={repair.name} className="w-full h-full object-contain" />
                                   ) : (

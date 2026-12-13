@@ -21,6 +21,7 @@ import { getAdminSessionCookieName, verifyAdminSessionToken } from '@/lib/admin-
 import { hasDatabase, DEMO_MESSAGE } from '@/lib/database'
 import { mockBrands, mockDevices, mockRepairs, mockRepairTypes } from '@/lib/mock-data'
 import BrandLogo from '@/components/brand-logo'
+import { repairIcon } from '@/lib/repair-icon'
 
 export const metadata = {
   title: 'Admin',
@@ -309,12 +310,12 @@ export default async function AdminPage({ searchParams }) {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   {editingRepairs.map((repair) => {
                     const repairType = repairTypes.find((t) => t.name === repair.name)
-                    const iconUrl = repair.image || repair.icon || repairType?.imageUrl
+                    const iconUrl = repairIcon(repair.image || repair.icon || repairType?.imageUrl)
 
                     return (
                       <div key={repair._id} className="border rounded-xl bg-white shadow-sm p-4 flex flex-col gap-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-lg bg-gray-50 flex items-center justify-center overflow-hidden">
+                          <div className="w-12 h-12 rounded-lg bg-gray-50 dark:bg-[#fff] flex items-center justify-center overflow-hidden">
                             {iconUrl ? (
                               <img src={iconUrl} alt={repair.name} className="w-full h-full object-contain" />
                             ) : (
@@ -764,7 +765,7 @@ export default async function AdminPage({ searchParams }) {
                     {repairTypes.map((type) => (
                       <tr key={type._id} className="border-b">
                         <td className="py-2">
-                          {type.imageUrl && <img src={type.imageUrl} alt={type.name} className="w-8 h-8 object-contain" />}
+                          {type.imageUrl && <img src={repairIcon(type.imageUrl)} alt={type.name} className="w-8 h-8 object-contain dark:rounded dark:bg-[#fff]" />}
                         </td>
                         <td className="py-2 font-medium">{type.name}</td>
                         <td className="py-2 text-gray-500 text-sm">{type.id}</td>
