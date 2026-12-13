@@ -1,11 +1,14 @@
 export const dynamic = 'force-dynamic'
 
+import { fuzzyFilter } from '@/lib/fuzzy'
 import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { InventoryProduct, StockMutation } from '@/lib/models/Inventory'
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 // GET - Haal alle producten op met filters
 export async function GET(request) {
+  if (!hasDatabase()) return NextResponse.json([])
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)
@@ -22,48 +25,22 @@ export async function GET(request) {
     if (deviceModelId) query.deviceModelId = deviceModelId
     if (barcode) query.barcode = barcode
     
-    // Voor search met device name moeten we een aggregatie gebruiken
-    let products
+    if (lowStock && !search) {
+      query.$expr = { $lte: ['$stock', '$minStock'] }
+    }
+
+    let products = await InventoryProduct.find(query)
+      .populate('deviceModelId')
+      .sort({ createdAt: -1 })
+      .lean()
+
+    // Fouttolerant zoeken op productnaam, codes en toestelnaam (beste treffers eerst).
     if (search) {
-      const searchRegex = { $regex: search, $options: 'i' }
-      
-      products = await InventoryProduct.aggregate([
-        {
-          $lookup: {
-            from: 'devices',
-            localField: 'deviceModelId',
-            foreignField: '_id',
-            as: 'deviceModelId'
-          }
-        },
-        {
-          $unwind: {
-            path: '$deviceModelId',
-            preserveNullAndEmptyArrays: true
-          }
-        },
-        {
-          $match: {
-            ...query,
-            $or: [
-              { name: searchRegex },
-              { barcode: searchRegex },
-              { sku: searchRegex },
-              { 'deviceModelId.name': searchRegex }
-            ]
-          }
-        },
-        { $sort: { createdAt: -1 } }
-      ])
-    } else {
-      if (lowStock) {
-        query.$expr = { $lte: ['$stock', '$minStock'] }
-      }
-      
-      products = await InventoryProduct.find(query)
-        .populate('deviceModelId')
-        .sort({ createdAt: -1 })
-        .lean()
+      products = fuzzyFilter(
+        products,
+        (p) => [p.name, p.barcode, p.sku, p.deviceModelId?.name].filter(Boolean).join(' '),
+        search,
+      )
     }
     
     return NextResponse.json(JSON.parse(JSON.stringify(products)))
@@ -75,6 +52,7 @@ export async function GET(request) {
 
 // POST - Maak nieuw product aan
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()
@@ -159,6 +137,7 @@ export async function POST(request) {
 
 // PUT - Update product
 export async function PUT(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()
@@ -191,6 +170,7 @@ export async function PUT(request) {
 
 // DELETE - Verwijder product
 export async function DELETE(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)

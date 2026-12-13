@@ -1,3 +1,4 @@
+import { telHref, whatsappHref } from '@/config/siteConfig'
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import Header from '@/components/header'
@@ -16,7 +17,6 @@ export const metadata: Metadata = {
     template: '%s - Doctor Smartphone Lelystad',
   },
   description: 'Professionele reparatie van telefoons, tablets en laptops in Lelystad. Snel, betrouwbaar en betaalbaar.',
-  generator: 'v0.app',
   icons: {
     icon: '/icon-doc.svg',
     shortcut: '/icon-doc.svg',
@@ -30,7 +30,11 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="nl">
+    // suppressHydrationWarning: het script hieronder zet de class "dark" al vóór React start.
+    <html lang="nl" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}` }} />
+      </head>
       <body className={`font-sans antialiased ${_geist.className}`}>
         <Header />
         <main className="min-h-screen">
@@ -40,7 +44,7 @@ export default function RootLayout({
         <Footer />
         <Toaster />
         <a
-          href="tel:0320410140"
+          href={telHref}
           aria-label="Bel Doctor Smartphone"
           className="group fixed bottom-6 left-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-[0_12px_30px_rgba(60,160,222,0.45)] flex items-center justify-center transition-all duration-300 hover:shadow-[0_18px_40px_rgba(60,160,222,0.6)] hover:scale-105 focus:outline-none focus:ring-4 focus:ring-primary/30"
         >
@@ -49,7 +53,7 @@ export default function RootLayout({
           <Phone className="w-6 h-6 relative" />
         </a>
         <a
-          href="https://wa.me/31649990444"
+          href={whatsappHref}
           aria-label="WhatsApp Doctor Smartphone"
           className="group fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-[#25D366] to-[#1aa34a] text-white shadow-[0_12px_30px_rgba(37,211,102,0.45)] flex items-center justify-center transition-all duration-300 hover:shadow-[0_18px_40px_rgba(37,211,102,0.6)] hover:scale-105 focus:outline-none focus:ring-4 focus:ring-[#25D366]/30"
           target="_blank"

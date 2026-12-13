@@ -124,7 +124,6 @@ InventoryProductSchema.index({ categoryType: 1 })
 InventoryProductSchema.index({ deviceModelId: 1 })
 InventoryProductSchema.index({ stock: 1 })
 StockMutationSchema.index({ productId: 1, createdAt: -1 })
-SaleSchema.index({ saleNumber: 1 })
 SaleSchema.index({ createdAt: -1 })
 StockAlertSchema.index({ isResolved: 1, createdAt: -1 })
 

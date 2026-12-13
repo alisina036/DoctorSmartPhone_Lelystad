@@ -4,6 +4,8 @@ import { unstable_noStore as noStore } from "next/cache"
 import connectDB from "@/lib/mongodb"
 import { VitrineItem } from "@/lib/models/VitrineItem"
 import VitrinePage from "@/components/vitrine/vitrine-page"
+import { hasDatabase } from '@/lib/database'
+import { mockVitrineItems } from '@/lib/mock-data'
 
 export const metadata = {
   title: "Vitrine",
@@ -11,6 +13,8 @@ export const metadata = {
 
 export default async function Page() {
   noStore()
+
+  if (!hasDatabase()) return <VitrinePage items={mockVitrineItems} />
 
   let items = []
   try {

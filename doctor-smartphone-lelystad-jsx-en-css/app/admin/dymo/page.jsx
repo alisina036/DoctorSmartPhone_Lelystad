@@ -66,7 +66,7 @@ export default function DymoPrintPage() {
 
         <div className="mt-8 bg-white rounded-lg shadow p-6">
           <h2 className="text-xl font-bold mb-4">💻 Code Voorbeeld</h2>
-          <pre className="bg-gray-900 text-gray-100 p-4 rounded text-sm overflow-x-auto">
+          <pre className="bg-[#111827] text-[#f3f4f6] p-4 rounded text-sm overflow-x-auto">
 {`import { printLabel } from '@/lib/dymoService'
 
 const result = await printLabel({
@@ -83,7 +83,7 @@ if (result.success) {
           </pre>
         </div>
 
-        <div className="mt-8 bg-gray-900 text-white rounded-lg shadow p-6">
+        <div className="mt-8 bg-[#111827] text-white rounded-lg shadow p-6">
           <h2 className="text-xl font-bold mb-4">🚀 Wat Gebeurt Er Nu?</h2>
           <div className="space-y-3 text-sm">
             <div className="flex items-start gap-3">

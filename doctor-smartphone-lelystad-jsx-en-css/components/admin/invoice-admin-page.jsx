@@ -1,5 +1,7 @@
 "use client"
 
+import { fuzzyFilter } from '@/lib/fuzzy'
+import { siteConfig, fullAddress } from "@/config/siteConfig"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useReactToPrint } from "react-to-print"
 import { Plus, Printer, Download, Trash2, Pencil, Lock, Mail, Barcode as BarcodeIcon } from "lucide-react"
@@ -15,11 +17,11 @@ import { useToast } from "@/hooks/use-toast"
 import "./invoice-admin-page.css"
 
 const shopInfo = {
-  name: "Doctor Smartphone Lelystad",
-  address: "De Wissel 15, 8232 DM Lelystad",
-  phone: "036 525 6149",
-  kvk: "80570038",
-  btw: "NL236855025803",
+  name: siteConfig.name,
+  address: fullAddress,
+  phone: siteConfig.phone.display,
+  kvk: siteConfig.kvk,
+  btw: siteConfig.btw,
 }
 
 const invoiceTypes = [
@@ -206,21 +208,12 @@ export default function InvoiceAdminPage() {
   }, [draft.lines, vatRate])
 
   const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    if (!term) return invoices
-    return invoices.filter((inv) => {
-      const haystack = [
-        inv.number,
-        inv.customerName,
-        inv.customerEmail,
-        inv.customerPhone,
-        inv.type,
-        inv.paymentStatus,
-      ]
-        .join(" ")
-        .toLowerCase()
-      return haystack.includes(term)
-    })
+    return fuzzyFilter(
+      invoices,
+      (inv) =>
+        [inv.number, inv.customerName, inv.customerEmail, inv.customerPhone, inv.type, inv.paymentStatus].join(" "),
+      search,
+    )
   }, [invoices, search])
 
   const documentTitle = useMemo(() => {
@@ -1314,7 +1307,7 @@ export default function InvoiceAdminPage() {
                 <div className="invoice-meta">{invoiceTypes.find((t) => t.value === draft.type)?.label || "Factuur"}</div>
               </div>
               <div className="invoice-logo">
-                <img src="/doctor-smartphone-logo..png" alt="Doctor Smartphone" />
+                <img src={siteConfig.logo.src} alt={siteConfig.name} />
               </div>
               <div className="invoice-header-right">
                 <div className="invoice-meta">Factuurnummer</div>
@@ -1432,7 +1425,7 @@ export default function InvoiceAdminPage() {
             <div className="invoice-footer">
               <div>Status: {draft.paymentStatus}</div>
               <div>Betaalmethode: {draft.paymentMethod}</div>
-              <div>Bedankt voor uw bezoek bij Doctor Smartphone Lelystad.</div>
+              <div>Bedankt voor uw bezoek bij {siteConfig.name}.</div>
             </div>
           </div>
         </div>

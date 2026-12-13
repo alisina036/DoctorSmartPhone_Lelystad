@@ -4,9 +4,11 @@ import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { Sale, InventoryProduct, StockMutation, StockAlert } from '@/lib/models/Inventory'
 import mongoose from 'mongoose'
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 // POST - Maak nieuwe verkoop aan
 export async function POST(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()
@@ -119,6 +121,7 @@ export async function POST(request) {
 
 // GET - Haal verkopen op
 export async function GET(request) {
+  if (!hasDatabase()) return NextResponse.json([])
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)

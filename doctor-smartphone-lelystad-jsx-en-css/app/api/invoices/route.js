@@ -2,6 +2,7 @@ export const runtime = "nodejs"
 
 import { NextResponse } from "next/server"
 import nodemailer from "nodemailer"
+import { siteConfig } from "@/config/siteConfig"
 
 function escapeHtml(value) {
   return String(value || "")
@@ -17,7 +18,7 @@ function getFromEmail() {
     process.env.INVOICE_FROM_EMAIL ||
     process.env.GMAIL_USER ||
     process.env.SMTP_USER ||
-    "no-reply@doctorsmartphone.nl"
+    siteConfig.email
   )
 }
 
@@ -207,7 +208,7 @@ export async function POST(request) {
       return NextResponse.json({ sent: false, error: "SMTP niet geconfigureerd." }, { status: 200 })
     }
 
-    const subject = `Factuur ${payload?.number || ""} - Doctor Smartphone Lelystad`
+    const subject = `Factuur ${payload?.number || ""} - ${siteConfig.name}`
     const html = buildInvoiceHtml(payload)
 
     await transporter.sendMail({

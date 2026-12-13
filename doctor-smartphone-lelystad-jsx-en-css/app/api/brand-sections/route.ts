@@ -2,8 +2,10 @@
 import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { BrandSection } from '@/lib/models/BrandSection'
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 export async function GET() {
+  if (!hasDatabase()) return NextResponse.json([])
   try {
     await connectDB()
     const collator = new Intl.Collator('nl', { sensitivity: 'base' })
@@ -17,6 +19,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const body = await req.json()

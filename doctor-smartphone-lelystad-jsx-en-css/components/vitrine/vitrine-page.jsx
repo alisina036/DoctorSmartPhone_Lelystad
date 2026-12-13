@@ -1,5 +1,6 @@
 "use client"
 
+import { fuzzyFilter } from '@/lib/fuzzy'
 import { useMemo, useState } from "react"
 import VitrineDeviceCard from "@/components/vitrine/vitrine-device-card"
 import {
@@ -23,19 +24,20 @@ export default function VitrinePage({ items = [] }) {
   const safeItems = Array.isArray(items) ? items : []
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-
-    return safeItems.filter((item) => {
+    const matching = safeItems.filter((item) => {
       if (type && item.type !== type) return false
       if (merk && item.merk !== merk) return false
       if (kleur && item.kleur !== kleur) return false
       if (status && item.status !== status) return false
       if (opslag && (item.opslag ?? "") !== opslag) return false
 
-      if (!q) return true
-      const haystack = `${item.type} ${item.merk} ${item.model} ${item.opslag ?? ""} ${item.kleur} ${item.status} ${item.beschrijving}`.toLowerCase()
-      return haystack.includes(q)
+      return true
     })
+    return fuzzyFilter(
+      matching,
+      (item) => `${item.type} ${item.merk} ${item.model} ${item.opslag ?? ""} ${item.kleur} ${item.status} ${item.beschrijving}`,
+      query,
+    )
   }, [safeItems, query, type, merk, kleur, status, opslag])
 
   return (

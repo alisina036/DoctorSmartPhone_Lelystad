@@ -32,6 +32,7 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
   --radius: 0.625rem;
+  --brand-tint: #eef7fc;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.65 0.15 225);
@@ -43,11 +44,12 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
+  --card: oklch(0.2 0 0);
   --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
+  --popover: oklch(0.22 0 0);
   --popover-foreground: oklch(0.985 0 0);
   --primary: oklch(0.7 0.15 225);
   --primary-foreground: oklch(0.145 0 0);
@@ -61,8 +63,8 @@
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.396 0.141 25.723);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
+  --border: oklch(0.32 0 0);
+  --input: oklch(0.34 0 0);
   --ring: oklch(0.7 0.15 225);
   --warning: oklch(0.75 0.15 60);
   --chart-1: oklch(0.488 0.243 264.376);
@@ -78,9 +80,80 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(0.269 0 0);
   --sidebar-ring: oklch(0.7 0.15 225);
+  --brand-tint: oklch(0.27 0.035 240);
+  --color-gray-50: oklch(0.18 0 0);
+  --color-gray-100: oklch(0.24 0 0);
+  --color-gray-200: oklch(0.3 0 0);
+  --color-gray-300: oklch(0.38 0 0);
+  --color-gray-400: oklch(0.6 0 0);
+  --color-gray-500: oklch(0.7 0 0);
+  --color-gray-600: oklch(0.76 0 0);
+  --color-gray-700: oklch(0.84 0 0);
+  --color-gray-800: oklch(0.9 0 0);
+  --color-gray-900: oklch(0.95 0 0);
+  --color-blue-50: oklch(0.24 0.04 245);
+  --color-blue-100: oklch(0.29 0.06 245);
+  --color-blue-200: oklch(0.4 0.08 245);
+  --color-blue-700: oklch(0.8 0.12 245);
+  --color-blue-800: oklch(0.86 0.09 245);
+  --color-blue-900: oklch(0.92 0.05 245);
+  --color-red-50: oklch(0.24 0.04 25);
+  --color-red-100: oklch(0.29 0.06 25);
+  --color-red-200: oklch(0.4 0.08 25);
+  --color-red-700: oklch(0.8 0.12 25);
+  --color-red-800: oklch(0.86 0.09 25);
+  --color-red-900: oklch(0.92 0.05 25);
+  --color-green-50: oklch(0.24 0.04 150);
+  --color-green-100: oklch(0.29 0.06 150);
+  --color-green-200: oklch(0.4 0.08 150);
+  --color-green-700: oklch(0.8 0.12 150);
+  --color-green-800: oklch(0.86 0.09 150);
+  --color-green-900: oklch(0.92 0.05 150);
+  --color-yellow-50: oklch(0.24 0.04 95);
+  --color-yellow-100: oklch(0.29 0.06 95);
+  --color-yellow-200: oklch(0.4 0.08 95);
+  --color-yellow-700: oklch(0.8 0.12 95);
+  --color-yellow-800: oklch(0.86 0.09 95);
+  --color-yellow-900: oklch(0.92 0.05 95);
+  --color-amber-50: oklch(0.24 0.04 75);
+  --color-amber-100: oklch(0.29 0.06 75);
+  --color-amber-200: oklch(0.4 0.08 75);
+  --color-amber-700: oklch(0.8 0.12 75);
+  --color-amber-800: oklch(0.86 0.09 75);
+  --color-amber-900: oklch(0.92 0.05 75);
+  --color-emerald-50: oklch(0.24 0.04 162);
+  --color-emerald-100: oklch(0.29 0.06 162);
+  --color-emerald-200: oklch(0.4 0.08 162);
+  --color-emerald-700: oklch(0.8 0.12 162);
+  --color-emerald-800: oklch(0.86 0.09 162);
+  --color-emerald-900: oklch(0.92 0.05 162);
+  --color-orange-50: oklch(0.24 0.04 55);
+  --color-orange-100: oklch(0.29 0.06 55);
+  --color-orange-200: oklch(0.4 0.08 55);
+  --color-orange-700: oklch(0.8 0.12 55);
+  --color-orange-800: oklch(0.86 0.09 55);
+  --color-orange-900: oklch(0.92 0.05 55);
+  --color-purple-50: oklch(0.24 0.04 305);
+  --color-purple-100: oklch(0.29 0.06 305);
+  --color-purple-200: oklch(0.4 0.08 305);
+  --color-purple-700: oklch(0.8 0.12 305);
+  --color-purple-800: oklch(0.86 0.09 305);
+  --color-purple-900: oklch(0.92 0.05 305);
+  --color-indigo-50: oklch(0.24 0.04 275);
+  --color-indigo-100: oklch(0.29 0.06 275);
+  --color-indigo-200: oklch(0.4 0.08 275);
+  --color-indigo-700: oklch(0.8 0.12 275);
+  --color-indigo-800: oklch(0.86 0.09 275);
+  --color-indigo-900: oklch(0.92 0.05 275);
 }
 
 @theme inline {
+  /* Extra merktinten voor menu, prijslijst, kiezer en footer (op basis van #3ca0de) */
+  --color-brand: #3ca0de;
+  --color-brand-light: #9fd0ee;
+  --color-brand-accent: #2d8bc7;
+  --color-brand-navy: oklch(0.145 0 0);
+  --color-brand-tint: var(--brand-tint);
   --font-sans: "Geist", "Geist Fallback";
   --font-mono: "Geist Mono", "Geist Mono Fallback";
   --color-background: var(--background);
@@ -147,7 +220,7 @@
 }
 
 .header-cta-button {
-  @apply hidden md:block bg-primary text-white px-6 py-3 rounded-lg font-medium transition-all duration-300 ease-in-out shadow-md;
+  @apply hidden md:block whitespace-nowrap bg-primary text-white px-5 py-3 rounded-lg font-medium transition-all duration-300 ease-in-out shadow-md;
 }
 
 .header-cta-button:hover {
@@ -183,4 +256,29 @@
 
 .animate-slideDown {
   animation: slideDown 0.3s ease-out forwards;
+}
+
+/* Witte vlakken uit de bestaande pagina's volgen in dark mode de kaartkleur. */
+.dark .bg-white { background-color: var(--card); }
+.dark .hover\:bg-white:hover { background-color: var(--muted); }
+.dark .bg-\[\#e3f2fd\] { background-color: var(--brand-tint); }
+
+/* Eigen CSS van het beheerpaneel. Alleen op het scherm: afdrukken blijft licht. */
+@media screen {
+  .dark .admin-card-nav { background: var(--card); border-color: var(--border); }
+  .dark .hamburger-menu,
+  .dark .admin-logo { color: var(--foreground); }
+  .dark .invoice-panel,
+  .dark .invoice-panel-header,
+  .dark .invoice-table th,
+  .dark .invoice-table td,
+  .dark .invoice-meta,
+  .dark .invoice-block,
+  .dark .invoice-signature,
+  .dark .invoice-list-item { background-color: var(--card); border-color: var(--border); color: var(--foreground); }
+  .dark .invoice-block-title,
+  .dark .invoice-summary-row.total { color: var(--foreground); }
+  .dark .invoice-note { background: var(--muted) !important; color: var(--foreground); }
+  .dark .invoice-list-item.active,
+  .dark .invoice-list-item:hover { background-color: var(--brand-tint); }
 }

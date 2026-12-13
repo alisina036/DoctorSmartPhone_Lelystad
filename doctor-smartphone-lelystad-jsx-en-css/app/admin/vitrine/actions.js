@@ -8,6 +8,8 @@ import { getAdminSessionCookieName, verifyAdminSessionToken } from "@/lib/admin-
 import { unlink } from "fs/promises"
 import path from "path"
 import { deleteCloudinaryImageByUrl } from "@/lib/cloudinary"
+import { hasDatabase } from '@/lib/database'
+import { requireAdmin } from "@/lib/require-admin"
 
 const VITRINE_IMAGE_BASE = "/images/vitrine/"
 const normalizeFoto = (value) => {
@@ -19,6 +21,8 @@ const normalizeFoto = (value) => {
 }
 
 export async function createVitrineItem(item) {
+  await requireAdmin()
+  if (!hasDatabase()) return null
   await connectDB()
 
   if (process.env.NODE_ENV !== "production") {
@@ -58,12 +62,16 @@ export async function createVitrineItem(item) {
 }
 
 export async function listVitrineItems() {
+  await requireAdmin()
+  if (!hasDatabase()) return []
   await connectDB()
   const items = await VitrineItem.find().sort({ createdAt: -1 }).lean()
   return JSON.parse(JSON.stringify(items))
 }
 
 export async function deleteVitrineItem(id) {
+  await requireAdmin()
+  if (!hasDatabase()) return { ok: false }
   await connectDB()
   const doc = await VitrineItem.findOne({ id: String(id) }).lean()
   await VitrineItem.deleteOne({ id: String(id) })
@@ -103,6 +111,8 @@ export async function deleteVitrineItem(id) {
 }
 
 export async function updateVitrineItem(item) {
+  await requireAdmin()
+  if (!hasDatabase()) return null
   await connectDB()
 
   if (process.env.NODE_ENV !== "production") {
@@ -155,6 +165,8 @@ export async function updateVitrineItem(item) {
 }
 
 export async function updateVitrineStatusByImei(imei, voorraadStatus = "verkocht") {
+  await requireAdmin()
+  if (!hasDatabase()) return null
   await connectDB()
 
   const cookieStore = await cookies()

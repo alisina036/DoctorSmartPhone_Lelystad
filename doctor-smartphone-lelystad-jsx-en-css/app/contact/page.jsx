@@ -1,5 +1,6 @@
 "use client"
 
+import { siteConfig, telHref, whatsappHref, mailHref, filledOpeningHours } from "@/config/siteConfig"
 import { useEffect, useState } from "react"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
 import { Phone, Mail, MapPin, Clock, Send, CheckCircle, Calendar as CalendarIcon } from "lucide-react"
@@ -108,7 +109,8 @@ export default function ContactPage() {
         if (data.customerEmailSent === false) parts.push(`Bevestiging niet verstuurd: ${data.customerEmailError || 'onbekend'}`)
         const msg = parts.join(' • ')
         console.warn('E-mail waarschuwing:', msg)
-        setSubmitWarning(msg)
+        // Technische mailfouten niet aan de klant tonen.
+        if (data.demo) setSubmitWarning(msg)
       }
 
       setIsSubmitted(true)
@@ -151,19 +153,19 @@ export default function ContactPage() {
               </div>
               <h3 className="font-bold mb-2">Telefoon</h3>
               <div className="space-y-1">
-                <a href="tel:+31320410140" className="text-primary hover:text-primary-dark transition-colors block">
-                  0320 – 410 140
+                <a href={telHref} className="text-primary hover:text-primary-dark transition-colors block">
+                  {siteConfig.phone.display}
                 </a>
                 <a
-                  href="https://wa.me/31649990444"
+                  href={whatsappHref}
                   target="_blank"
                   rel="noreferrer"
                   className="text-primary hover:text-primary-dark transition-colors block"
                 >
-                  WhatsApp: 06 49 99 04 44
+                  WhatsApp: {siteConfig.whatsapp.display}
                 </a>
               </div>
-              <p className="text-muted-foreground text-xs mt-2">U kunt ons ook bereiken via Whatsapp!</p>
+              <p className="text-muted-foreground text-xs mt-2">{siteConfig.whatsapp.note}</p>
             </div>
 
             <div className="bg-white p-6 rounded-xl border border-border text-center">
@@ -172,10 +174,10 @@ export default function ContactPage() {
               </div>
               <h3 className="font-bold mb-2">Email</h3>
               <a
-                href="mailto:info@doctorsmartphone.nl"
+                href={mailHref}
                 className="text-primary hover:text-primary-dark transition-colors"
               >
-                info@doctorsmartphone.nl
+                {siteConfig.email}
               </a>
             </div>
 
@@ -185,11 +187,11 @@ export default function ContactPage() {
               </div>
               <h3 className="font-bold mb-2">Adres</h3>
               <p className="text-muted-foreground text-sm">
-                Doctor Smartphone Lelystad
+                {siteConfig.name}
                 <br />
-                De Wissel 15
+                {siteConfig.address.street}
                 <br />
-                8232 DM Lelystad
+                {siteConfig.address.postalCode} {siteConfig.address.city}
               </p>
             </div>
 
@@ -199,19 +201,9 @@ export default function ContactPage() {
               </div>
               <h3 className="font-bold mb-2">Openingstijden</h3>
               <p className="text-muted-foreground text-sm">
-                Maandag: 12:00 – 18:00
-                <br />
-                Dinsdag: 10:00 – 18:00
-                <br />
-                Woensdag: 10:00 – 18:00
-                <br />
-                Donderdag: 10:00 – 20:00
-                <br />
-                Vrijdag: 10:00 – 18:00
-                <br />
-                Zaterdag: 10:00 – 17:00
-                <br />
-                Zondag: gesloten
+                {filledOpeningHours.map(({ day, hours }) => (
+                  <span key={day} className="block">{day}: {hours}</span>
+                ))}
               </p>
             </div>
           </div>

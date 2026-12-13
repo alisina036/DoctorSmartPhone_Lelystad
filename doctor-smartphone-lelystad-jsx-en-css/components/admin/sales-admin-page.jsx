@@ -1,5 +1,7 @@
 "use client"
 
+import { fuzzyFilter } from '@/lib/fuzzy'
+import { siteConfig, fullAddress } from "@/config/siteConfig"
 import { useMemo, useState } from "react"
 import { ShoppingCart } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -24,13 +26,7 @@ export default function SalesAdminPage({ initialProducts }) {
   const [error, setError] = useState(null)
 
   const filteredProducts = useMemo(() => {
-    const term = String(search || "").trim().toLowerCase()
-    if (!term) return products
-    return products.filter((product) => {
-      const name = String(product.name || "").toLowerCase()
-      const barcode = String(product.barcode || "").toLowerCase()
-      return name.includes(term) || barcode.includes(term)
-    })
+    return fuzzyFilter(products, (product) => `${product.name || ""} ${product.barcode || ""}`, search)
   }, [products, search])
 
   const selectedProduct = useMemo(
@@ -66,9 +62,9 @@ export default function SalesAdminPage({ initialProducts }) {
         </head>
         <body>
           <div class="center">
-            <div><strong>Doctor Smartphone</strong></div>
-            <div>De Wissel 15, Lelystad</div>
-            <div>036 525 6149</div>
+            <div><strong>${siteConfig.name}</strong></div>
+            <div>${fullAddress}</div>
+            <div>${siteConfig.phone.display}</div>
           </div>
           <div class="divider"></div>
           <div class="row"><span>Datum</span><span>${now.toLocaleDateString("nl-NL")}</span></div>

@@ -8,6 +8,11 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: "https",
+        hostname: "fdn2.gsmarena.com",
+        pathname: "/**",
+      },
+      {
+        protocol: "https",
         hostname: "res.cloudinary.com",
         pathname: "/**",
       },

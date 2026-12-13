@@ -4,9 +4,11 @@ import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { StockAlert } from '@/lib/models/Inventory'
 import { VitrineItem } from '@/lib/models/VitrineItem'
+import { hasDatabase, demoWriteResponse } from "@/lib/database"
 
 // GET - Haal stock alerts op
 export async function GET(request) {
+  if (!hasDatabase()) return NextResponse.json([])
   try {
     await connectDB()
     const { searchParams } = new URL(request.url)
@@ -80,6 +82,7 @@ export async function GET(request) {
 
 // PUT - Resolve alert
 export async function PUT(request) {
+  if (!hasDatabase()) return demoWriteResponse()
   try {
     await connectDB()
     const data = await request.json()

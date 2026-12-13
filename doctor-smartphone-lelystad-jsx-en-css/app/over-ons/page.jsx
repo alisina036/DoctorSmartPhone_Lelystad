@@ -1,3 +1,4 @@
+import { siteConfig } from "@/config/siteConfig"
 import Link from "next/link"
 import { Phone, MessageCircle, MapPin, ShieldCheck, Wrench, Zap, HeartHandshake } from "lucide-react"
 
@@ -163,7 +164,7 @@ export default function OverOnsPage() {
                   </span>
                   <div>
                     <p className="font-semibold">Telefoon</p>
-                    <p className="text-muted-foreground">0320 - 410 140</p>
+                    <p className="text-muted-foreground">{siteConfig.phone.display}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -172,7 +173,7 @@ export default function OverOnsPage() {
                   </span>
                   <div>
                     <p className="font-semibold">WhatsApp</p>
-                    <p className="text-muted-foreground">06 49 99 04 44</p>
+                    <p className="text-muted-foreground">{siteConfig.whatsapp.display}</p>
                   </div>
                 </div>
               </div>

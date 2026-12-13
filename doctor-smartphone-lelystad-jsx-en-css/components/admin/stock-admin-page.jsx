@@ -14,6 +14,7 @@ import {
 import AdminHeader from "@/components/admin/admin-header"
 import AdminNav from "@/components/admin/admin-nav"
 import ConfirmDialog from "@/components/admin/confirm-dialog"
+import DeviceImage from "@/components/device-image"
 
 const emptyForm = {
   name: "",
@@ -341,7 +342,7 @@ export default function StockAdminPage({ initialProducts, initialCategories, ini
                       className={`border rounded-lg p-3 text-left hover:border-[#3ca0de] hover:shadow-sm transition ${form.category === cat.name ? "border-[#3ca0de] ring-2 ring-[#3ca0de]/20" : "border-gray-200"}`}
                     >
                       <div className="w-full h-24 bg-gray-50 rounded-md flex items-center justify-center overflow-hidden">
-                        <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-contain" />
+                        <DeviceImage src={cat.imageUrl} alt={cat.name} className="w-full h-full object-contain" />
                       </div>
                       <div className="mt-2 text-sm font-medium text-gray-800">{cat.name}</div>
                       <div className="text-xs text-gray-500">

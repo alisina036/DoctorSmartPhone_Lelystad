@@ -3,6 +3,8 @@ import connectDB from '@/lib/mongodb'
 import { Brand } from '@/lib/models/Brand'
 import { Device } from '@/lib/models/Device'
 import { Repair } from '@/lib/models/Repair'
+import { hasDatabase } from '@/lib/database'
+import { mockBrands, mockDevices, mockRepairs } from '@/lib/mock-data'
 
 export const metadata = {
   title: 'Database',
@@ -14,11 +16,15 @@ export default async function DatabasePage() {
   let repairs = []
   let dbError = false
 
-  try {
+  if (!hasDatabase()) {
+    brands = mockBrands
+    devices = mockDevices
+    repairs = mockRepairs
+  } else try {
     await connectDB()
     brands = await Brand.find().sort({ name: 1 }).lean()
     devices = await Device.find().sort({ name: 1 }).lean()
-    repairs = await Repair.find().sort({ name: 1 }).lean()
+    repairs = await Repair.find().sort({ deviceId: 1, name: 1 }).limit(200).lean()
   } catch (error) {
     console.error('Database verbinding mislukt in DatabasePage:', error)
     dbError = true
@@ -94,7 +100,7 @@ export default async function DatabasePage() {
 
         {/* Repairs Table */}
         <div className="mb-12">
-          <h2 className="text-2xl font-bold mb-4">Reparaties ({repairs.length})</h2>
+          <h2 className="text-2xl font-bold mb-4">Reparaties (eerste {repairs.length})</h2>
           <div className="bg-white rounded-lg shadow overflow-hidden">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">

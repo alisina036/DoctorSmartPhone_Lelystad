@@ -1,5 +1,7 @@
 'use client'
 
+import { fuzzyFilter } from '@/lib/fuzzy'
+import { siteConfig, siteDomain } from "@/config/siteConfig"
 import { useState, useEffect, useRef } from 'react'
 import { ShoppingCart, Barcode, Trash2, Plus, Minus, CreditCard, Banknote, Smartphone, Building2, X, Check, Printer } from 'lucide-react'
 import AdminNav from './admin-nav'
@@ -46,12 +48,10 @@ export default function POSAdminPage() {
 
   useEffect(() => {
     if (searchQuery) {
-      const query = searchQuery.toLowerCase()
-      const filtered = products.filter(p => 
-        p.name.toLowerCase().includes(query) ||
-        p.barcode?.toLowerCase().includes(query) ||
-        p.sku?.toLowerCase().includes(query) ||
-        p.deviceModelId?.name?.toLowerCase().includes(query)
+      const filtered = fuzzyFilter(
+        products,
+        (p) => [p.name, p.barcode, p.sku, p.deviceModelId?.name].filter(Boolean).join(" "),
+        searchQuery,
       )
       setFilteredProducts(filtered)
     } else {
@@ -372,10 +372,10 @@ export default function POSAdminPage() {
       </head>
       <body>
         <div class="header">
-          <div class="shop-name">DOCTOR SMARTPHONE</div>
-          <div class="shop-info">Lelystad</div>
-          <div class="shop-info">Tel: 0320 410 140</div>
-          <div class="shop-info">www.doctorsmartphone-lelystad.nl</div>
+          <div class="shop-name">${siteConfig.name.toUpperCase()}</div>
+          <div class="shop-info">${siteConfig.address.city}</div>
+          <div class="shop-info">Tel: ${siteConfig.phone.display}</div>
+          <div class="shop-info">${siteDomain || siteConfig.address.street}</div>
         </div>
         
         <div class="section">
@@ -453,7 +453,7 @@ export default function POSAdminPage() {
         <div class="footer">
           <div class="thank-you">Bedankt voor uw aankoop!</div>
           <div style="margin: 5px 0;">Reparaties • Verkoop • Accessoires</div>
-          <div>www.doctorsmartphone-lelystad.nl</div>
+          <div>${siteDomain}</div>
           <div style="margin-top: 8px; font-size: 9px;">
             Retour mogelijk binnen 14 dagen<br>
             met originele bon en verpakking

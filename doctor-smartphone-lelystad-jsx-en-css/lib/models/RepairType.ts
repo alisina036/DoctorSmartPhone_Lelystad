@@ -18,4 +18,6 @@ const RepairTypeSchema = new Schema<IRepairType>({
   order: { type: Number, default: 0 },
 }, { timestamps: true })
 
+RepairTypeSchema.index({ order: 1, name: 1 })
+
 export const RepairType: Model<IRepairType> = mongoose.models.RepairType || mongoose.model<IRepairType>('RepairType', RepairTypeSchema)
