@@ -200,7 +200,7 @@ export default function HeroCarouselAdminPage() {
         <div className="bg-white border rounded-xl p-6 mb-6">
           <h2 className="text-2xl font-bold mb-1">📸 Hero Carousel Beheer</h2>
           <p className="text-gray-600 text-sm mb-6">
-            Upload foto's voor de carousel op de homepage. Sleep ze om de volgorde te wijzigen.
+            Deze foto's verschijnen als slides in de telefoon bovenaan de homepage. Met de pijlen wijzig je de volgorde. Staande foto's (bijv. 1080 × 2340) vullen het scherm het best; een titel komt onderin de foto te staan.
           </p>
 
           <div className="space-y-4">

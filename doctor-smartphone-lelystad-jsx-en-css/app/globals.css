@@ -282,3 +282,10 @@
   .dark .invoice-list-item.active,
   .dark .invoice-list-item:hover { background-color: var(--brand-tint); }
 }
+
+/* De footer is in beide thema's donker: daar mag de grijsschaal niet omdraaien. */
+.dark .site-footer {
+  --color-gray-300: oklch(0.87 0 0);
+  --color-gray-400: oklch(0.71 0 0);
+  --color-gray-700: oklch(0.37 0 0);
+}

@@ -3,7 +3,9 @@ import { Clock, Shield, Wrench, Star } from "lucide-react"
 // import Wizard from "@/components/ui/wizard"
 import DeviceSelector from "@/components/ui/device-selector"
 import LogoMarquee from "@/components/ui/logo-marquee"
-import HeroCarousel from "@/components/ui/hero-carousel"
+import PhoneScrollHero from "@/components/ui/phone-scroll-hero"
+import HeroPhonePreview from "@/components/hero-phone-preview"
+import { siteConfig } from "@/config/siteConfig"
 
 export const metadata = {
   title: "Welkom",
@@ -42,45 +44,47 @@ export default function HomePage() {
   return (
     <div>
       {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary to-primary-dark text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
-            <div>
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 text-balance">
-                Snelle en Betrouwbare Reparaties in Lelystad
-              </h1>
-              <p className="text-xl md:text-2xl mb-8 text-primary-light leading-relaxed">
-                Professionele reparatie van smartphones, tablets en laptops. Vaak binnen 1 uur klaar met 6 maanden
-                garantie.
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link
-                  href="/contact"
-                  className="bg-white text-primary px-8 py-4 rounded-lg hover:bg-gray-100 transition-colors font-bold text-lg text-center"
-                >
-                  Afspraak Maken
-                </Link>
-                {/* <Link
-                  href="/prijzen/telefoons"
-                  className="bg-primary-dark border-2 border-white text-white px-8 py-4 rounded-lg hover:bg-primary transition-colors font-bold text-lg text-center"
-                >
-                  Bekijk Prijzen
-                </Link> */}
-              </div>
+      <PhoneScrollHero
+        className="bg-gradient-to-b from-brand-tint to-background md:min-h-[42rem]"
+        titleComponent={
+          <>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">
+              Telefoon- en tabletreparatie
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight text-balance md:text-4xl lg:text-5xl xl:text-6xl">
+              Snel gerepareerd in Lelystad
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-base text-muted-foreground md:mx-0 md:text-xl">
+              Gratis diagnose en {siteConfig.warrantyMonths} maanden garantie. Vaak binnen 1 uur klaar.
+            </p>
+            <div className="mt-6 flex flex-wrap justify-center gap-3 md:justify-start">
+              <a
+                href="#reparatie-kiezer"
+                className="rounded-lg bg-primary px-6 py-3 font-bold text-white transition-colors hover:bg-primary-dark"
+              >
+                Kies uw toestel
+              </a>
+              <Link
+                href="/contact"
+                className="rounded-lg border-2 border-primary px-6 py-3 font-bold text-primary transition-colors hover:bg-brand-tint"
+              >
+                Afspraak Maken
+              </Link>
             </div>
-            <div>
-              <HeroCarousel />
-            </div>
-          </div>
-        </div>
-      </section>
+          </>
+        }
+      >
+        <HeroPhonePreview />
+      </PhoneScrollHero>
 
       {/* Logo Marquee */}
       <LogoMarquee />
 
       {/* Wizard Section */}
       {/* <Wizard /> */}
-      <DeviceSelector />
+      <div id="reparatie-kiezer" className="scroll-mt-20">
+        <DeviceSelector />
+      </div>
 
       {/* About Us Section */}
       <section className="py-16 bg-white">
@@ -161,7 +165,7 @@ export default function HomePage() {
             <p className="text-xl text-muted-foreground">Kwaliteit en service staan bij ons voorop</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8">
             {features.map((feature) => {
               const Icon = feature.icon
               return (
