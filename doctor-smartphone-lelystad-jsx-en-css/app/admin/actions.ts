@@ -982,3 +982,72 @@ export async function saveDeviceOrderByType(formData: FormData) {
     console.error('Error saving device order by type:', error)
   }
 }
+
+// ---------------------------------------------------------------------------
+// Prijzenpaneel per toestel (slide-over): ophalen en in één keer opslaan, zonder redirect of paginaverversing.
+// ---------------------------------------------------------------------------
+
+type QualityInput = { name?: unknown; price?: unknown; enabled?: unknown }
+type RepairChange = { id?: unknown; price?: unknown; qualities?: unknown }
+export type SaveRepairsResult = { ok: true; saved: number } | { ok: false; error: string }
+
+const toMoney = (value: unknown): number | null => {
+  const n = typeof value === 'string' ? Number(value.replace(',', '.')) : Number(value)
+  return Number.isFinite(n) && n >= 0 && n <= 10000 ? Math.round(n * 100) / 100 : null
+}
+
+export async function getDeviceRepairsAdmin(deviceId: string) {
+  await requireAdmin()
+  if (!deviceId) return { ok: false as const, error: 'Geen toestel opgegeven.' }
+  if (!hasDatabase()) return { ok: false as const, error: 'Demo-modus: er is geen database gekoppeld.' }
+  try {
+    await connectDB()
+    const repairs = await Repair.find({ deviceId }).select('id name price order screenQualities').sort({ order: 1, name: 1 }).lean()
+    return { ok: true as const, repairs: JSON.parse(JSON.stringify(repairs)) as any[] }
+  } catch (error) {
+    console.error('Error loading device repairs:', error)
+    return { ok: false as const, error: 'De prijzen konden niet worden geladen.' }
+  }
+}
+
+export async function saveDeviceRepairs(deviceId: string, changes: RepairChange[]): Promise<SaveRepairsResult> {
+  await requireAdmin()
+  if (!hasDatabase()) return { ok: false, error: 'Demo-modus: er wordt niets opgeslagen.' }
+  if (!deviceId || !Array.isArray(changes) || changes.length === 0) return { ok: false, error: 'Er zijn geen wijzigingen om op te slaan.' }
+  if (changes.length > 200) return { ok: false, error: 'Te veel wijzigingen tegelijk.' }
+
+  const ops: any[] = []
+  for (const change of changes) {
+    const id = typeof change.id === 'string' ? change.id : ''
+    if (!id) return { ok: false, error: 'Een reparatie mist zijn id.' }
+    let price = toMoney(change.price ?? 0)
+    if (price === null) return { ok: false, error: `Ongeldige prijs bij ${id}.` }
+
+    const raw: QualityInput[] = Array.isArray(change.qualities) ? (change.qualities as QualityInput[]) : []
+    if (raw.length > 8) return { ok: false, error: 'Maximaal 8 kwaliteiten per reparatie.' }
+    const qualities: Array<{ name: string; price: number; enabled: boolean }> = []
+    for (const q of raw) {
+      const name = typeof q.name === 'string' ? q.name.trim() : ''
+      const qPrice = toMoney(q.price ?? 0)
+      if (!name || name.length > 40 || qPrice === null) return { ok: false, error: `Ongeldige kwaliteit bij ${id}.` }
+      qualities.push({ name, price: qPrice, enabled: q.enabled !== false })
+    }
+    // Zoals updateRepairPrice: de hoofdprijs is de prijs van "Origineel" (de standaard), anders de laagste.
+    if (qualities.length) {
+      const original = qualities.find((q) => q.name === 'Origineel')
+      const live = qualities.filter((q) => q.enabled && q.price > 0).map((q) => q.price)
+      price = original ? original.price : live.length ? Math.min(...live) : 0
+    }
+    ops.push({ updateOne: { filter: { id, deviceId }, update: { $set: qualities.length ? { price, screenQualities: qualities } : { price } } } })
+  }
+
+  try {
+    await connectDB()
+    const result = await Repair.bulkWrite(ops)
+    updateTag(CATALOG_TAG) // één keer, geen revalidatePath('/admin'): het paneel werkt zijn eigen staat bij
+    return { ok: true, saved: result.matchedCount }
+  } catch (error) {
+    console.error('Error saving device repairs:', error)
+    return { ok: false, error: 'Opslaan is mislukt. Probeer het opnieuw.' }
+  }
+}

@@ -73,7 +73,21 @@ export default async function AdminPage({ searchParams }) {
   }
 
   const activeTab = params?.tab || 'merken'
-  const editingDeviceId = params?.editDevice
+
+  // Per toestel het aantal reparaties met een prijs, voor de badge "12/29" in het toestellenoverzicht.
+  let pricedByDevice = {}
+  if (isAuthenticated && hasDatabase() && !dbError && activeTab === 'toestellen') {
+    try {
+      const counts = await Repair.aggregate([
+        { $match: { $or: [{ price: { $gt: 0 } }, { 'screenQualities.price': { $gt: 0 } }] } },
+        { $match: { name: { $ne: 'Onderzoek' } } },
+        { $group: { _id: '$deviceId', n: { $sum: 1 } } },
+      ])
+      pricedByDevice = Object.fromEntries(counts.map((c) => [c._id, c.n]))
+    } catch (error) {
+      console.error('Telling ingevulde prijzen mislukt:', error)
+    }
+  }
   const editingBrandId = params?.editBrand
   const editingDeviceInfoId = params?.editDeviceInfo
   const editingRepairTypeId = params?.editRepairType
@@ -81,23 +95,9 @@ export default async function AdminPage({ searchParams }) {
   const sortDevices = params?.sortDevices || 'order'
   const sortRepairTypes = params?.sortRepairTypes || 'order'
 
-  let editingDevice = null
   let editingBrand = null
   let editingDeviceInfo = null
-  let editingRepairs = []
   let editingRepairType = null
-
-  if (isAuthenticated && editingDeviceId) {
-    editingDevice = devices.find(d => d.id === editingDeviceId)
-    if (editingDevice) {
-      // Re-fetch repairs for this device
-      editingRepairs = hasDatabase()
-        ? JSON.parse(JSON.stringify(await Repair.find({ deviceId: editingDeviceId }).lean()))
-        : repairs.filter((r) => r.deviceId === editingDeviceId)
-      const collatorModal = new Intl.Collator('nl', { sensitivity: 'base' })
-      editingRepairs.sort((a, b) => ((a.order ?? 0) - (b.order ?? 0)) || collatorModal.compare(a.name, b.name))
-    }
-  }
 
   if (isAuthenticated && editingRepairTypeId) {
     editingRepairType = repairTypes.find(t => t.id === editingRepairTypeId)
@@ -287,159 +287,6 @@ export default async function AdminPage({ searchParams }) {
         )}
 
         <AdminNav />
-
-        {/* Edit Device Repairs Modal */}
-        {editingDevice && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-xl shadow-xl w-full max-w-6xl max-h-[90vh] overflow-hidden flex flex-col">
-              <div className="p-6 border-b flex items-center justify-between bg-gray-50">
-                <div>
-                  <h2 className="text-xl font-bold">Reparaties beheren</h2>
-                  <p className="text-gray-600">Voor: {editingDevice.name}</p>
-                </div>
-                <Link href="/admin?tab=toestellen" scroll={false} className="p-2 hover:bg-gray-200 rounded-full">
-                  <X className="w-6 h-6" />
-                </Link>
-              </div>
-              
-              <div className="p-6 overflow-y-auto">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="text-sm text-gray-600">Volgorde wordt centraal beheerd bij tab: Reparaties.</div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {editingRepairs.map((repair) => {
-                    const repairType = repairTypes.find((t) => t.name === repair.name)
-                    const iconUrl = repairIcon(repair.image || repair.icon || repairType?.imageUrl)
-
-                    return (
-                      <div key={repair._id} className="border rounded-xl bg-white shadow-sm p-4 flex flex-col gap-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-lg bg-gray-50 dark:bg-[#fff] flex items-center justify-center overflow-hidden">
-                            {iconUrl ? (
-                              <img src={iconUrl} alt={repair.name} className="w-full h-full object-contain" />
-                            ) : (
-                              <Wrench className="w-5 h-5 text-[#3ca0de]" />
-                            )}
-                          </div>
-                          <h3 className="font-semibold text-sm leading-tight">{repair.name}</h3>
-                        </div>
-
-                        <form action={updateRepairPrice} className="flex items-center gap-2">
-                          <input type="hidden" name="id" value={repair.id} />
-                          <input type="hidden" name="redirectTo" value={`/admin?tab=toestellen&editDevice=${editingDevice.id}`} />
-                          <div className="relative flex-1">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">€</span>
-                            <Input
-                              type="number"
-                              name="price"
-                              defaultValue={repair.price}
-                              step="0.01"
-                              className="w-full pl-8 pr-3"
-                            />
-                          </div>
-                          <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white h-9 px-3 inline-flex items-center gap-2" title="Opslaan">
-                            <Save className="w-4 h-4" />
-                            Opslaan
-                          </Button>
-                        </form>
-
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          {repair.price <= 0 ? (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-full font-medium bg-orange-100 text-orange-700">Op aanvraag</span>
-                          ) : (
-                            <span className="inline-flex items-center px-2.5 py-1 rounded-full font-medium bg-green-100 text-green-700">Actief</span>
-                          )}
-                          <form action={deleteRepair}>
-                            <input type="hidden" name="id" value={repair.id} />
-                            <input type="hidden" name="redirectTo" value={`/admin?tab=toestellen&editDevice=${editingDevice.id}`} />
-                            <button type="submit" className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-red-600 hover:text-red-800 hover:bg-red-50">
-                              <Trash2 className="w-4 h-4" />
-                              Verwijderen
-                            </button>
-                          </form>
-                        </div>
-
-                        {isScreenRepairName(repair.name) && (
-                          <div className="border-t pt-3">
-                            <div className="text-sm font-medium mb-2">Schermkwaliteiten</div>
-                            <div className="space-y-3">
-                              {(repair.screenQualities || []).map((q) => (
-                                <div key={q.name} className="flex items-center justify-between gap-3 bg-gray-50 border rounded p-3">
-                                  <div className="flex items-center gap-3">
-                                    <form action={toggleScreenQuality} className="flex items-center gap-2">
-                                      <input type="hidden" name="repairId" value={repair.id} />
-                                      <input type="hidden" name="name" value={q.name} />
-                                      <input type="hidden" name="enabled" value={(!q.enabled).toString()} />
-                                      <input type="hidden" name="redirectTo" value={`/admin?tab=toestellen&editDevice=${editingDevice.id}`} />
-                                      <button type="submit" className={`px-2 py-1 rounded text-xs ${q.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-700'}`}>
-                                        {q.enabled ? 'Aan' : 'Uit'}
-                                      </button>
-                                    </form>
-                                    <div className="font-medium">{q.name}</div>
-                                  </div>
-                                  <div className="flex items-center gap-2">
-                                    <form action={updateScreenQualityPrice} className="flex items-center gap-2">
-                                      <input type="hidden" name="repairId" value={repair.id} />
-                                      <input type="hidden" name="name" value={q.name} />
-                                      <input type="hidden" name="redirectTo" value={`/admin?tab=toestellen&editDevice=${editingDevice.id}`} />
-                                      <div className="relative">
-                                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">€</span>
-                                        <Input type="number" name="price" step="0.01" defaultValue={q.price} className="w-28 pl-8 pr-3 py-1.5" />
-                                      </div>
-                                      <button type="submit" className="bg-[#3ca0de] text-white px-2 py-1 rounded text-xs hover:bg-[#2d8bc7]">Opslaan</button>
-                                    </form>
-                                    {q.name !== 'Origineel' && (
-                                      <form action={deleteScreenQuality}>
-                                        <input type="hidden" name="repairId" value={repair.id} />
-                                        <input type="hidden" name="name" value={q.name} />
-                                        <input type="hidden" name="redirectTo" value={`/admin?tab=toestellen&editDevice=${editingDevice.id}`} />
-                                        <button type="submit" className="text-red-600 hover:text-red-800 text-xs">Verwijderen</button>
-                                      </form>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                              <div className="border-t pt-3">
-                                <form action={addScreenQuality} className="flex items-end gap-3">
-                                  <input type="hidden" name="repairId" value={repair.id} />
-                                  <input type="hidden" name="redirectTo" value={`/admin?tab=toestellen&editDevice=${editingDevice.id}`} />
-                                  <div>
-                                    <label className="block text-xs text-gray-600 mb-1">Naam</label>
-                                    <Input name="name" placeholder="Bijv. Soft OLED" required />
-                                  </div>
-                                  <div>
-                                    <label className="block text-xs text-gray-600 mb-1">Prijs (€)</label>
-                                    <Input name="price" type="number" step="0.01" className="w-32" placeholder="0.00" />
-                                  </div>
-                                  <button type="submit" className="bg-[#3ca0de] text-white px-3 py-2 rounded hover:bg-[#2d8bc7]">Toevoegen</button>
-                                </form>
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-
-                {editingRepairs.length === 0 && (
-                  <div className="text-center py-8 text-gray-500">
-                    Geen reparaties gevonden.
-                  </div>
-                )}
-              </div>
-              
-              <div className="p-4 border-t bg-gray-50 text-right">
-                <Button asChild className="bg-gray-200 text-gray-800 hover:bg-gray-300 font-medium">
-                  <Link href="/admin?tab=toestellen" scroll={false}>
-                    Sluiten
-                  </Link>
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
 
         <div className="bg-white border rounded-xl mb-6 p-6">
           {activeTab === 'merken' && (
@@ -666,6 +513,8 @@ export default async function AdminPage({ searchParams }) {
                   </div>
 
                   <DeviceAccordion
+                    repairTypes={repairTypes.map(({ id, name, imageUrl, order }) => ({ id, name, imageUrl, order }))}
+                    pricedByDevice={pricedByDevice}
                     groups={[...devicesByBrand]
                       .sort((a, b) => (brandLookup.get(a.key)?.order ?? 999) - (brandLookup.get(b.key)?.order ?? 999))
                       .map((group) => ({
