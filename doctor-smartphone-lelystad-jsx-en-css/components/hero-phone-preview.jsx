@@ -23,7 +23,7 @@ function Step({ number, title, children }) {
   return (
     <div className="rounded-xl border border-border bg-card p-2 md:p-2.5">
       <p className="mb-1 flex items-center gap-1.5 text-[0.65rem] font-semibold md:mb-1.5 md:text-xs">
-        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#3ca0de] text-[0.55rem] text-white">
+        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[0.55rem] text-white">
           {number}
         </span>
         {title}
@@ -63,14 +63,14 @@ function StepsSlide() {
         </ul>
       </Step>
 
-      <span className={`${BUTTON} bg-[#3ca0de] text-white`}>Bekijk uw prijs</span>
+      <span className={`${BUTTON} bg-primary text-white`}>Bekijk uw prijs</span>
     </a>
   )
 }
 
 function ActionSlide() {
   return (
-    <Link href="/contact" className={`${SCREEN} items-center bg-gradient-to-b from-[#3ca0de] to-[#2d8bc7] text-center text-white`}>
+    <Link href="/contact" className={`${SCREEN} items-center bg-gradient-to-b from-primary to-primary-dark text-center text-white`}>
       <div className="my-auto flex flex-col items-center gap-3 px-2">
         <ShieldCheck className="h-14 w-14" aria-hidden="true" />
         <p className="text-2xl font-bold leading-tight">Gratis diagnose</p>
@@ -79,7 +79,7 @@ function ActionSlide() {
           <Wrench className="h-3.5 w-3.5" aria-hidden="true" /> Vaak binnen 1 uur klaar
         </p>
       </div>
-      <span className={`${BUTTON} w-full bg-[#fff] text-[#2d8bc7]`}>Afspraak Maken</span>
+      <span className={`${BUTTON} w-full bg-[#fff] text-primary-dark`}>Afspraak Maken</span>
     </Link>
   )
 }
@@ -88,11 +88,11 @@ function ShowcaseSlide() {
   return (
     <Link href="/vitrine" className={`${SCREEN} items-center bg-muted text-center text-foreground`}>
       <div className="my-auto flex flex-col items-center gap-3 px-2">
-        <Store className="h-14 w-14 text-[#3ca0de]" aria-hidden="true" />
+        <Store className="h-14 w-14 text-primary" aria-hidden="true" />
         <p className="text-2xl font-bold leading-tight">Onze vitrine</p>
         <p className="text-sm text-muted-foreground">Bekijk wat er nu in de winkel te koop is.</p>
       </div>
-      <span className={`${BUTTON} w-full bg-[#3ca0de] text-white`}>Naar de vitrine</span>
+      <span className={`${BUTTON} w-full bg-primary text-white`}>Naar de vitrine</span>
     </Link>
   )
 }

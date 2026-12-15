@@ -123,7 +123,7 @@ export default function PrintLabelDialog({ product, onClose }) {
             max="100"
             value={quantity}
             onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
           />
         </div>
 
@@ -131,7 +131,7 @@ export default function PrintLabelDialog({ product, onClose }) {
           <button
             onClick={handlePrint}
             disabled={isPrinting}
-            className="flex-1 bg-[#3ca0de] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#2d8bc7] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            className="flex-1 bg-primary text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-dark transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isPrinting ? 'Printen...' : `Print ${quantity} label${quantity > 1 ? 's' : ''}`}
           </button>

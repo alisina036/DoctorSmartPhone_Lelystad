@@ -253,7 +253,7 @@ export default function InventoryAdminPage() {
               setEditingProduct(null)
               resetForm()
             }}
-            className="bg-[#3ca0de] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#2d8bc7] transition-colors flex items-center gap-2"
+            className="bg-primary text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-dark transition-colors flex items-center gap-2"
           >
             <Plus className="w-5 h-5" />
             Nieuw Product
@@ -268,13 +268,13 @@ export default function InventoryAdminPage() {
               placeholder="Zoeken..."
               value={filters.search}
               onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
             />
             
             <select
               value={filters.categoryType}
               onChange={(e) => setFilters({ ...filters, categoryType: e.target.value })}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
             >
               <option value="">Alle categorieën</option>
               <option value="accessoire">Accessoires</option>
@@ -284,7 +284,7 @@ export default function InventoryAdminPage() {
             <select
               value={filters.deviceModelId}
               onChange={(e) => setFilters({ ...filters, deviceModelId: e.target.value })}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
             >
               <option value="">Alle toestellen</option>
               {deviceModels.map(device => (
@@ -299,7 +299,7 @@ export default function InventoryAdminPage() {
                 type="checkbox"
                 checked={filters.lowStock}
                 onChange={(e) => setFilters({ ...filters, lowStock: e.target.checked })}
-                className="w-4 h-4 text-[#3ca0de] focus:ring-[#3ca0de] rounded"
+                className="w-4 h-4 text-primary focus:ring-primary rounded"
               />
               <AlertTriangle className="w-4 h-4 text-orange-500" />
               <span className="text-sm">Lage voorraad</span>
@@ -325,7 +325,7 @@ export default function InventoryAdminPage() {
                     required
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 
@@ -339,7 +339,7 @@ export default function InventoryAdminPage() {
                       required
                       value={formData.barcode}
                       onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                      className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                       placeholder="Scan of typ barcode"
                     />
                     <button
@@ -360,7 +360,7 @@ export default function InventoryAdminPage() {
                     type="text"
                     value={formData.sku}
                     onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                     placeholder="Automatisch gegenereerd"
                   />
                 </div>
@@ -373,7 +373,7 @@ export default function InventoryAdminPage() {
                     required
                     value={formData.categoryType}
                     onChange={(e) => setFormData({ ...formData, categoryType: e.target.value, deviceModelId: '' })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   >
                     <option value="">Selecteer categorie</option>
                     <option value="accessoire">Accessoires</option>
@@ -402,7 +402,7 @@ export default function InventoryAdminPage() {
                     min="0"
                     value={formData.stock}
                     onChange={(e) => setFormData({ ...formData, stock: parseInt(e.target.value) || 0 })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 
@@ -416,7 +416,7 @@ export default function InventoryAdminPage() {
                     min="0"
                     value={formData.minStock}
                     onChange={(e) => setFormData({ ...formData, minStock: parseInt(e.target.value) || 0 })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 
@@ -429,7 +429,7 @@ export default function InventoryAdminPage() {
                     min="0"
                     value={formData.maxStock}
                     onChange={(e) => setFormData({ ...formData, maxStock: parseInt(e.target.value) || 0 })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 
@@ -444,7 +444,7 @@ export default function InventoryAdminPage() {
                     step="0.01"
                     value={formData.purchasePrice}
                     onChange={(e) => setFormData({ ...formData, purchasePrice: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 
@@ -459,7 +459,7 @@ export default function InventoryAdminPage() {
                     step="0.01"
                     value={formData.salePrice}
                     onChange={(e) => setFormData({ ...formData, salePrice: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
                 
@@ -471,7 +471,7 @@ export default function InventoryAdminPage() {
                     type="text"
                     value={formData.location}
                     onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                     placeholder="Bijv. Schap A-3"
                   />
                 </div>
@@ -484,7 +484,7 @@ export default function InventoryAdminPage() {
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     rows="3"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                   />
                 </div>
               </div>
@@ -492,7 +492,7 @@ export default function InventoryAdminPage() {
               <div className="flex gap-3 pt-4">
                 <button
                   type="submit"
-                  className="flex-1 bg-[#3ca0de] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#2d8bc7] transition-colors"
+                  className="flex-1 bg-primary text-white px-6 py-3 rounded-lg font-semibold hover:bg-primary-dark transition-colors"
                 >
                   {editingProduct ? 'Bijwerken' : 'Toevoegen'}
                 </button>
@@ -516,7 +516,7 @@ export default function InventoryAdminPage() {
         <div className="bg-white rounded-lg shadow-md overflow-hidden">
           {loading ? (
             <div className="p-12 text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#3ca0de] mx-auto"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               <p className="text-gray-600 mt-4">Producten laden...</p>
             </div>
           ) : products.length === 0 ? (
@@ -638,7 +638,7 @@ export default function InventoryAdminPage() {
                             </button>
                             <button
                               onClick={() => handleEdit(product)}
-                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              className="p-2 text-primary hover:bg-brand-tint rounded-lg transition-colors"
                               title="Bewerken"
                             >
                               <Edit className="w-4 h-4" />
@@ -669,7 +669,7 @@ export default function InventoryAdminPage() {
                 <p className="text-gray-600 text-sm">Totaal Producten</p>
                 <p className="text-2xl font-bold text-gray-900 mt-1">{products.length}</p>
               </div>
-              <Package className="w-12 h-12 text-[#3ca0de] opacity-20" />
+              <Package className="w-12 h-12 text-primary opacity-20" />
             </div>
           </div>
           
@@ -712,7 +712,7 @@ export default function InventoryAdminPage() {
                     : 0}%
                 </p>
               </div>
-              <TrendingUp className="w-12 h-12 text-[#3ca0de] opacity-20" />
+              <TrendingUp className="w-12 h-12 text-primary opacity-20" />
             </div>
           </div>
         </div>

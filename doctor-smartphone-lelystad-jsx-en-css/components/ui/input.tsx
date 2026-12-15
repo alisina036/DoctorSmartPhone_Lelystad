@@ -13,7 +13,7 @@ function Input({ className, type, ...props }: React.ComponentProps<'input'>) {
         'placeholder:text-gray-400',
         'disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
         // Focus state
-        'focus:ring-2 focus:ring-[#3ca0de] focus:border-[#3ca0de]',
+        'focus:ring-2 focus:ring-primary focus:border-primary',
         // Error state
         'aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
         className,

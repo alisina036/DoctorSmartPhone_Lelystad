@@ -244,7 +244,7 @@ export function DymoTestPage() {
       </Card>
 
       {/* Documentation */}
-      <Card className="border-blue-200 bg-blue-50">
+      <Card className="border-primary/30 bg-brand-tint">
         <CardHeader>
           <CardTitle className="text-lg">Documentatie</CardTitle>
         </CardHeader>
@@ -270,7 +270,7 @@ export function DymoTestPage() {
             </p>
           </div>
 
-          <div className="bg-white p-3 rounded border border-blue-200 mt-3">
+          <div className="bg-white p-3 rounded border border-primary/30 mt-3">
             <p className="font-mono text-xs">
               <strong>Python GDI URL:</strong>
               <br />

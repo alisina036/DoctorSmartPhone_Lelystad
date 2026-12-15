@@ -85,7 +85,7 @@ export default function StockAlertsPage() {
               onClick={() => setFilter('all')}
               className={`px-4 py-2 rounded-lg font-medium transition-colors ${
                 filter === 'all'
-                  ? 'bg-[#3ca0de] text-white'
+                  ? 'bg-primary text-white'
                   : 'bg-white text-gray-700 hover:bg-gray-50'
               }`}
             >
@@ -141,7 +141,7 @@ export default function StockAlertsPage() {
         <div className="bg-white rounded-lg shadow-md overflow-hidden">
           {loading ? (
             <div className="p-12 text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#3ca0de] mx-auto"></div>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
               <p className="text-gray-600 mt-4">Waarschuwingen laden...</p>
             </div>
           ) : alerts.length === 0 ? (
@@ -256,7 +256,7 @@ export default function StockAlertsPage() {
                         <div className="flex flex-col items-end gap-2">
                           <a
                             href={productLink}
-                            className="px-4 py-2 bg-[#3ca0de] text-white rounded-lg font-medium hover:bg-[#2d8bc7] transition-colors whitespace-nowrap"
+                            className="px-4 py-2 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors whitespace-nowrap"
                           >
                             Ga naar product
                           </a>

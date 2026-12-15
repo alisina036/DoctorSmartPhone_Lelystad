@@ -40,6 +40,11 @@ export default function Footer() {
                 </Link>
               </li> */}
               <li>
+                <Link href="/voorwaarden" className="text-gray-300 hover:text-primary transition-colors">
+                  Voorwaarden en garantie
+                </Link>
+              </li>
+              <li>
                 <Link href="/contact" className="text-gray-300 hover:text-primary transition-colors">
                   Contact
                 </Link>

@@ -102,7 +102,7 @@ export function StockDymoIntegration() {
 
       {/* Bulk Print */}
       {selectedProducts.length > 0 && (
-        <Card className="border-blue-200 bg-blue-50">
+        <Card className="border-primary/30 bg-brand-tint">
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>
               {selectedProducts.length} product{selectedProducts.length !== 1 ? 's' : ''} geselecteerd

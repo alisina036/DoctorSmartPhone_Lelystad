@@ -44,7 +44,7 @@ export default function DymoPrintPage() {
             </p>
           </div>
 
-          <div className="bg-blue-50 rounded-lg shadow p-6 border border-blue-200">
+          <div className="bg-brand-tint rounded-lg shadow p-6 border border-primary/30">
             <h2 className="text-xl font-bold mb-4">🛠️ Hoe Het Werkt</h2>
             <ul className="space-y-2 text-sm text-gray-700">
               <li><strong>Frontend:</strong> POST naar /api/admin/dymo/python-native-proxy</li>

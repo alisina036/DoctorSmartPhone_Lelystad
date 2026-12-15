@@ -10,7 +10,7 @@ function Textarea({ className, ...props }: React.ComponentProps<'textarea'>) {
         'min-h-16 w-full rounded-xl ring-1 ring-gray-200 bg-white px-3 py-2 text-sm shadow-sm hover:shadow-md transition-shadow outline-none',
         'placeholder:text-gray-400',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        'focus:ring-2 focus:ring-[#3ca0de] focus:border-[#3ca0de]',
+        'focus:ring-2 focus:ring-primary focus:border-primary',
         'aria-invalid:ring-destructive/20 aria-invalid:border-destructive',
         className,
       )}

@@ -19,8 +19,8 @@ const AdminCardNav = () => {
   const navItems = [
     {
       label: 'Beheer',
-      bgColor: '#3ca0de',
-      textColor: '#fff',
+      bgColor: 'var(--primary)',
+      textColor: 'var(--primary-foreground)',
       links: [
         { label: 'Merken', href: '/admin/merken' },
         { label: 'Toestellen', href: '/admin/toestellen' },
@@ -29,19 +29,20 @@ const AdminCardNav = () => {
     },
     {
       label: 'Verkoop',
-      bgColor: '#2d8bc7',
-      textColor: '#fff',
+      bgColor: 'var(--primary-dark)',
+      textColor: 'var(--primary-foreground)',
       links: [
         { label: 'Kassa', href: '/admin/kassa' },
         { label: 'Offerte', href: '/admin/offerte' },
+        { label: 'Werkplaats', href: '/admin/werkplaats' },
         { label: 'Vitrine', href: '/admin/vitrine' },
         { label: 'Hero Carousel', href: '/admin/carousel' }
       ]
     },
     {
       label: 'Admin',
-      bgColor: '#1e6ba8',
-      textColor: '#fff',
+      bgColor: 'color-mix(in oklch, var(--primary-dark) 80%, black)',
+      textColor: 'var(--primary-foreground)',
       links: [
         { label: 'Facturen', href: '/admin/facturen' },
         { label: 'Voorraad', href: '/admin/voorraad' },

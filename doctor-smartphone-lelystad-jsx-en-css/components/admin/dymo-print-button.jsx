@@ -94,8 +94,8 @@ export function DymoPrintButton({ product, quantity = 1, disabled = false, class
                   </div>
                 </div>
 
-                <div className="bg-blue-50 border border-blue-200 p-3 rounded-lg text-sm">
-                  <p className="text-blue-900">
+                <div className="bg-brand-tint border border-primary/30 p-3 rounded-lg text-sm">
+                  <p className="text-foreground">
                     <strong>Voorraad:</strong> {quantity} stuks beschikbaar
                   </p>
                 </div>

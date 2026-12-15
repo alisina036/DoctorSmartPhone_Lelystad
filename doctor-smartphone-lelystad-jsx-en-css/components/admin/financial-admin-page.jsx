@@ -174,8 +174,8 @@ export default function FinancialAdminPage() {
                         onClick={() => setSelectedMonth(index)}
                         className={`px-3 py-1.5 rounded-full text-sm border transition ${
                           isActive
-                            ? "bg-[#3ca0de] text-white border-[#3ca0de]"
-                            : "bg-white text-gray-600 border-gray-200 hover:border-[#3ca0de]"
+                            ? "bg-primary text-white border-primary"
+                            : "bg-white text-gray-600 border-gray-200 hover:border-primary"
                         }`}
                       >
                         {month}
@@ -215,7 +215,7 @@ export default function FinancialAdminPage() {
                       className={`h-16 rounded-lg border text-left px-2 py-1 transition shadow-sm ${
                         marked
                           ? "border-emerald-200 bg-emerald-50"
-                          : "border-gray-200 hover:border-[#3ca0de]/50"
+                          : "border-gray-200 hover:border-primary/50"
                       }`}
                     >
                       <div className="text-sm font-semibold text-gray-800">{day.day}</div>
@@ -377,7 +377,7 @@ export default function FinancialAdminPage() {
               <button
                 type="button"
                 onClick={closeDay}
-                className="px-4 py-2 rounded-lg bg-[#3ca0de] text-white hover:bg-[#2d8bc7]"
+                className="px-4 py-2 rounded-lg bg-primary text-white hover:bg-primary-dark"
               >
                 Opslaan & sluiten
               </button>
