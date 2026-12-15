@@ -84,8 +84,8 @@
 }
 
 .card-nav-logout-button {
-  background-color: #3ca0de;
-  color: white;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
   border: none;
   border-radius: calc(0.75rem - 0.35rem);
   padding: 0.5rem 0.75rem;
@@ -100,7 +100,7 @@
 }
 
 .card-nav-logout-button:hover {
-  background-color: #2d8bc7;
+  background-color: var(--primary-dark);
 }
 
 .card-nav-content {

@@ -212,7 +212,7 @@ export default function SalesAdminPage({ initialProducts }) {
             )}
 
             <div className="flex justify-end">
-              <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white" disabled={isSaving || products.length === 0}>
+              <Button type="submit" className="bg-primary hover:bg-primary-dark text-white" disabled={isSaving || products.length === 0}>
                 <ShoppingCart className="w-4 h-4 mr-2" />Verkoop bevestigen
               </Button>
             </div>

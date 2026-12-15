@@ -495,7 +495,7 @@ export default function POSAdminPage() {
             {/* Header */}
             <div className="bg-white rounded-lg shadow-md p-6">
               <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-3 mb-4">
-                <ShoppingCart className="w-6 h-6 text-[#3ca0de]" />
+                <ShoppingCart className="w-6 h-6 text-primary" />
                 Scannen & Zoeken
               </h2>
               
@@ -509,13 +509,13 @@ export default function POSAdminPage() {
                     value={barcodeInput}
                     onChange={(e) => setBarcodeInput(e.target.value)}
                     placeholder="Scan barcode of voer in..."
-                    className="w-full pl-10 pr-4 py-3 border-2 border-[#3ca0de] rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent text-lg"
+                    className="w-full pl-10 pr-4 py-3 border-2 border-primary rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-lg"
                     autoFocus
                   />
                 </div>
                 <button
                   type="submit"
-                  className="px-6 py-3 bg-[#3ca0de] text-white rounded-lg font-semibold hover:bg-[#2d8bc7] transition-colors"
+                  className="px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary-dark transition-colors"
                 >
                   Toevoegen
                 </button>
@@ -529,7 +529,7 @@ export default function POSAdminPage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Zoek product op naam, barcode of SKU..."
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
               />
               
               {filteredProducts.length > 0 && (
@@ -541,7 +541,7 @@ export default function POSAdminPage() {
                         addToCart(product)
                         setSearchQuery('')
                       }}
-                      className="w-full p-4 border border-gray-200 rounded-lg hover:bg-blue-50 hover:border-[#3ca0de] transition-colors text-left"
+                      className="w-full p-4 border border-gray-200 rounded-lg hover:bg-brand-tint hover:border-primary transition-colors text-left"
                     >
                       <div className="flex justify-between items-start">
                         <div>
@@ -565,7 +565,7 @@ export default function POSAdminPage() {
                           </div>
                         </div>
                         <div className="text-right">
-                          <div className="text-lg font-bold text-[#3ca0de]">
+                          <div className="text-lg font-bold text-primary">
                             €{product.salePrice.toFixed(2)}
                           </div>
                         </div>
@@ -655,21 +655,21 @@ export default function POSAdminPage() {
                   value={customerInfo.name}
                   onChange={(e) => setCustomerInfo({ ...customerInfo, name: e.target.value })}
                   placeholder="Naam"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
                 <input
                   type="tel"
                   value={customerInfo.phone}
                   onChange={(e) => setCustomerInfo({ ...customerInfo, phone: e.target.value })}
                   placeholder="Telefoonnummer"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
                 <input
                   type="email"
                   value={customerInfo.email}
                   onChange={(e) => setCustomerInfo({ ...customerInfo, email: e.target.value })}
                   placeholder="Email"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
             </div>
@@ -687,15 +687,15 @@ export default function POSAdminPage() {
                       onClick={() => setSelectedPayment(method.id)}
                       className={`p-4 border-2 rounded-lg transition-all ${
                         selectedPayment === method.id
-                          ? 'border-[#3ca0de] bg-blue-50'
+                          ? 'border-primary bg-brand-tint'
                           : 'border-gray-200 hover:border-gray-300'
                       }`}
                     >
                       <Icon className={`w-6 h-6 mx-auto mb-2 ${
-                        selectedPayment === method.id ? 'text-[#3ca0de]' : 'text-gray-400'
+                        selectedPayment === method.id ? 'text-primary' : 'text-gray-400'
                       }`} />
                       <div className={`text-sm font-medium ${
-                        selectedPayment === method.id ? 'text-[#3ca0de]' : 'text-gray-600'
+                        selectedPayment === method.id ? 'text-primary' : 'text-gray-600'
                       }`}>
                         {method.label}
                       </div>
@@ -718,7 +718,7 @@ export default function POSAdminPage() {
                 </div>
                 <div className="border-t pt-3 flex justify-between items-center">
                   <span className="text-2xl font-bold text-gray-900">Totaal</span>
-                  <span className="text-3xl font-bold text-[#3ca0de]">
+                  <span className="text-3xl font-bold text-primary">
                     €{getTotalAmount().toFixed(2)}
                   </span>
                 </div>
@@ -727,7 +727,7 @@ export default function POSAdminPage() {
               <button
                 onClick={handleCheckout}
                 disabled={cart.length === 0}
-                className="w-full py-4 bg-[#3ca0de] text-white rounded-lg font-bold text-lg hover:bg-[#2d8bc7] transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="w-full py-4 bg-primary text-white rounded-lg font-bold text-lg hover:bg-primary-dark transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 <Check className="w-6 h-6" />
                 Afrekenen
@@ -774,7 +774,7 @@ export default function POSAdminPage() {
               <div className="space-y-2 mb-6">
                 <div className="flex justify-between text-2xl font-bold">
                   <span>Totaal</span>
-                  <span className="text-[#3ca0de]">€{(lastSale.total || lastSale.totalAmount || 0).toFixed(2)}</span>
+                  <span className="text-primary">€{(lastSale.total || lastSale.totalAmount || 0).toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-sm text-gray-600">
                   <span>Betaald met</span>
@@ -785,14 +785,14 @@ export default function POSAdminPage() {
               <div className="flex gap-3">
                 <button
                   onClick={printReceipt}
-                  className="flex-1 py-3 border-2 border-[#3ca0de] text-[#3ca0de] rounded-lg font-semibold hover:bg-blue-50 transition-colors flex items-center justify-center gap-2"
+                  className="flex-1 py-3 border-2 border-primary text-primary rounded-lg font-semibold hover:bg-brand-tint transition-colors flex items-center justify-center gap-2"
                 >
                   <Printer className="w-5 h-5" />
                   Printen
                 </button>
                 <button
                   onClick={() => setShowReceipt(false)}
-                  className="flex-1 py-3 bg-[#3ca0de] text-white rounded-lg font-semibold hover:bg-[#2d8bc7] transition-colors"
+                  className="flex-1 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary-dark transition-colors"
                 >
                   Sluiten
                 </button>

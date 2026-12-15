@@ -31,7 +31,7 @@ export default function DeviceSelectorDropdown({ value, onChange, devices = [] }
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent text-left flex items-center justify-between bg-white hover:bg-gray-50 transition-colors"
+        className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-left flex items-center justify-between bg-white hover:bg-gray-50 transition-colors"
       >
         <div className="flex items-center gap-2">
           {selectedDevice ? (
@@ -77,7 +77,7 @@ export default function DeviceSelectorDropdown({ value, onChange, devices = [] }
               placeholder="Zoek toestel..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3ca0de] focus:border-transparent"
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
               autoFocus
             />
           </div>
@@ -92,8 +92,8 @@ export default function DeviceSelectorDropdown({ value, onChange, devices = [] }
                     onClick={() => handleSelectDevice(device._id)}
                     className={`p-3 border-2 rounded-lg transition-all text-center cursor-pointer ${
                       value === device._id
-                        ? 'border-[#3ca0de] bg-[#e3f2fd] shadow-md'
-                        : 'border-gray-200 hover:border-[#3ca0de] hover:bg-gray-50 hover:shadow-sm'
+                        ? 'border-primary bg-[#e3f2fd] shadow-md'
+                        : 'border-gray-200 hover:border-primary hover:bg-gray-50 hover:shadow-sm'
                     }`}
                   >
                     <div className="w-full h-20 rounded bg-gray-100 flex items-center justify-center overflow-hidden mb-2 transition-all">

@@ -4,6 +4,7 @@ import { Brand } from '@/lib/models/Brand'
 import { Device } from '@/lib/models/Device'
 import { Repair } from '@/lib/models/Repair'
 import { hasDatabase } from '@/lib/database'
+import { requireAdmin } from '@/lib/require-admin'
 import { mockBrands, mockDevices, mockRepairs } from '@/lib/mock-data'
 
 export const metadata = {
@@ -11,6 +12,8 @@ export const metadata = {
 }
 
 export default async function DatabasePage() {
+  // De proxy stuurt bezoekers zonder sessie al naar het inlogscherm; dit is een tweede slot.
+  await requireAdmin()
   let brands = []
   let devices = []
   let repairs = []
@@ -86,7 +89,7 @@ export default async function DatabasePage() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{device.name}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{device.brandId}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                      <span className="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-brand-tint text-primary">
                         {device.type || '-'}
                       </span>
                     </td>
@@ -118,7 +121,7 @@ export default async function DatabasePage() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{repair.name}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{repair.deviceId}</td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      <span className="font-bold text-[#3ca0de]">€{repair.price}</span>
+                      <span className="font-bold text-primary">€{repair.price}</span>
                     </td>
                   </tr>
                 ))}
@@ -128,7 +131,7 @@ export default async function DatabasePage() {
         </div>
 
         <div className="text-center">
-          <a href="/" className="text-[#3ca0de] hover:underline">← Terug naar home</a>
+          <a href="/" className="text-primary hover:underline">← Terug naar home</a>
         </div>
       </div>
     </div>

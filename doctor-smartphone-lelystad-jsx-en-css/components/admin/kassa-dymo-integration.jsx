@@ -105,7 +105,7 @@ export function KassaDymoIntegration({ products = [] }) {
       <DymoStatusCard />
 
       {/* Barcode Scanner Input */}
-      <Card className="border-blue-200 bg-blue-50">
+      <Card className="border-primary/30 bg-brand-tint">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Search className="w-5 h-5" />
@@ -127,7 +127,7 @@ export function KassaDymoIntegration({ products = [] }) {
               }
             }}
             placeholder="Scan barcode hier..."
-            className="w-full px-4 py-3 border-2 border-blue-300 rounded-lg text-lg font-mono focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
+            className="w-full px-4 py-3 border-2 border-primary/30 rounded-lg text-lg font-mono focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
           />
         </CardContent>
       </Card>
@@ -187,7 +187,7 @@ export function KassaDymoIntegration({ products = [] }) {
                         onClick={() => handlePrintLabel(item)}
                         variant="ghost"
                         size="sm"
-                        className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                        className="text-primary hover:text-primary-dark hover:bg-brand-tint"
                       >
                         <Printer className="w-4 h-4" />
                       </Button>

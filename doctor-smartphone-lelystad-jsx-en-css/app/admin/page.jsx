@@ -116,7 +116,7 @@ export default async function AdminPage({ searchParams }) {
       <div className="min-h-screen bg-gray-100 flex items-center justify-center px-4">
         <div className="bg-white border rounded-xl p-8 w-full max-w-md">
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-[#3ca0de] rounded-lg flex items-center justify-center">
+            <div className="w-16 h-16 bg-primary rounded-lg flex items-center justify-center">
               <Lock className="w-8 h-8 text-white" />
             </div>
           </div>
@@ -154,7 +154,7 @@ export default async function AdminPage({ searchParams }) {
 
             <button
               type="submit"
-              className="w-full bg-[#3ca0de] text-white py-3 rounded-lg hover:bg-[#2d8bc7] font-medium"
+              className="w-full bg-primary text-white py-3 rounded-lg hover:bg-primary-dark font-medium"
             >
               Inloggen
             </button>
@@ -309,7 +309,7 @@ export default async function AdminPage({ searchParams }) {
                       <FormSelect name="sectionId" placeholder="Kies type" options={brandTypeOptions} />
                     </div>
                     <div>
-                      <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white">Toevoegen</Button>
+                      <Button type="submit" className="bg-primary hover:bg-primary-dark text-white">Toevoegen</Button>
                     </div>
                   </form>
                 </div>
@@ -325,9 +325,9 @@ export default async function AdminPage({ searchParams }) {
 
                   return (
                     <div key={group.key} className="bg-white border rounded-xl p-6">
-                      <div className="flex items-center justify-between gap-4 mb-4">
+                      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
                         <h3 className="text-lg font-bold">{group.title}</h3>
-                        <div className="flex items-center gap-2 text-sm">
+                        <div className="flex flex-wrap items-center gap-2 text-sm">
                           <form action={saveOrderSequence} className="inline-flex">
                             <input type="hidden" name="entity" value="brand" />
                             <input type="hidden" name="scopeKey" value="sectionId" />
@@ -382,7 +382,7 @@ export default async function AdminPage({ searchParams }) {
                                       <input type="hidden" name="id" value={brand.id} />
                                       <input type="hidden" name="redirectTo" value={`/admin?tab=merken`} />
                                       <FormSelect name="sectionId" placeholder="Kies type" options={brandTypeOptions} defaultValue={brand.sectionId || ''} />
-                                      <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white text-xs px-2 py-1">Opslaan</Button>
+                                      <Button type="submit" className="bg-primary hover:bg-primary-dark text-white text-xs px-2 py-1">Opslaan</Button>
                                     </form>
                                   </td>
                                   <td className="py-2 text-gray-500">{brand.id}</td>
@@ -416,7 +416,7 @@ export default async function AdminPage({ searchParams }) {
                                     <div className="flex items-center justify-end gap-2">
                                       <a
                                         href={`/admin?tab=merken&editBrand=${brand.id}`}
-                                        className="text-[#3ca0de] hover:text-[#2d8bc7] p-1"
+                                        className="text-primary hover:text-primary-dark p-1"
                                         title="Bewerken"
                                       >
                                         <Edit2 className="w-4 h-4" />
@@ -475,7 +475,7 @@ export default async function AdminPage({ searchParams }) {
                       <Input type="url" name="imageUrl" placeholder="https://..." />
                     </div>
                     <div className="col-span-full">
-                      <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white w-full h-auto whitespace-normal">
+                      <Button type="submit" className="bg-primary hover:bg-primary-dark text-white w-full h-auto whitespace-normal">
                         Toevoegen & Standaard Reparaties Genereren
                       </Button>
                     </div>
@@ -489,7 +489,7 @@ export default async function AdminPage({ searchParams }) {
                       <p className="text-sm text-gray-600">Elke merk-sectie heeft een eigen volgorde.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <Button asChild className={`${sortDevices === 'order' ? 'bg-[#3ca0de] text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'} text-sm px-2 py-1`}>
+                      <Button asChild className={`${sortDevices === 'order' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'} text-sm px-2 py-1`}>
                         <a href={`/admin?tab=toestellen&sortDevices=order`}>Handmatig</a>
                       </Button>
                       <form action={saveOrderSequence} className="inline-flex">
@@ -533,9 +533,9 @@ export default async function AdminPage({ searchParams }) {
 
             {activeTab === 'reparaties' && (
               <div className="space-y-6">
-                <div className="bg-blue-50 p-4 rounded-lg border border-blue-100 mb-6">
-                  <h3 className="font-bold mb-2 text-blue-900">ℹ️ Reparatie Types Beheren</h3>
-                  <p className="text-sm text-blue-800">
+                <div className="bg-brand-tint p-4 rounded-lg border border-primary/30 mb-6">
+                  <h3 className="font-bold mb-2 text-foreground">ℹ️ Reparatie Types Beheren</h3>
+                  <p className="text-sm text-primary">
                     Hier beheer je de standaard reparaties (zoals "Scherm vervangen"). 
                     Als je hier een type toevoegt, wordt deze automatisch toegevoegd aan <strong>alle bestaande toestellen</strong>.
                     Als je een naam wijzigt, wordt dit aangepast voor alle toestellen.
@@ -563,7 +563,7 @@ export default async function AdminPage({ searchParams }) {
                       <label className="block text-sm font-medium mb-1">Garantie tekst (optioneel)</label>
                       <Input type="text" name="warrantyText" placeholder="Bijv. 3 maanden garantie op reparatie" />
                     </div>
-                    <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white">Toevoegen aan Alle Toestellen</Button>
+                    <Button type="submit" className="bg-primary hover:bg-primary-dark text-white">Toevoegen aan Alle Toestellen</Button>
                   </form>
                   <div className="mt-4">
                     <form action={syncRepairsToAllDevices} className="inline-flex items-center gap-2">
@@ -575,8 +575,8 @@ export default async function AdminPage({ searchParams }) {
 
                   <div className="flex items-center justify-between mb-3">
                     <div className="text-sm text-gray-600">Sorteren (eenmalig toepassen):</div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <Button asChild className={`${sortRepairTypes === 'order' ? 'bg-[#3ca0de] text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'} text-sm px-2 py-1`}>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <Button asChild className={`${sortRepairTypes === 'order' ? 'bg-primary text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200'} text-sm px-2 py-1`}>
                         <a href={`/admin?tab=reparaties&sortRepairTypes=order`}>Handmatig</a>
                       </Button>
                       <form action={saveOrderSequence} className="inline-flex">
@@ -644,7 +644,7 @@ export default async function AdminPage({ searchParams }) {
                           <div className="flex items-center justify-end gap-2">
                             <a 
                               href={`/admin?tab=reparaties&editRepairType=${type.id}`}
-                              className="text-[#3ca0de] hover:text-[#2d8bc7] p-1" 
+                              className="text-primary hover:text-primary-dark p-1" 
                               title="Bewerken"
                             >
                               <Edit2 className="w-4 h-4" />
@@ -737,7 +737,7 @@ export default async function AdminPage({ searchParams }) {
                         Annuleren
                       </a>
                     </Button>
-                    <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white">
+                    <Button type="submit" className="bg-primary hover:bg-primary-dark text-white">
                       Opslaan
                     </Button>
                   </div>
@@ -777,7 +777,7 @@ export default async function AdminPage({ searchParams }) {
                     <Button asChild className="bg-gray-200 text-gray-800 hover:bg-gray-300">
                       <a href={`/admin?tab=merken`}>Annuleren</a>
                     </Button>
-                    <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white">Opslaan</Button>
+                    <Button type="submit" className="bg-primary hover:bg-primary-dark text-white">Opslaan</Button>
                   </div>
                 </form>
               </div>
@@ -833,7 +833,7 @@ export default async function AdminPage({ searchParams }) {
                     <Button asChild className="bg-gray-200 text-gray-800 hover:bg-gray-300">
                       <Link href="/admin?tab=toestellen" scroll={false}>Annuleren</Link>
                     </Button>
-                    <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white">Opslaan</Button>
+                    <Button type="submit" className="bg-primary hover:bg-primary-dark text-white">Opslaan</Button>
                   </div>
                 </form>
               </div>

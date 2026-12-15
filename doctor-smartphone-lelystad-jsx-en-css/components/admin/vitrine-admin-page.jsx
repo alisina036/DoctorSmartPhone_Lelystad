@@ -137,7 +137,7 @@ export default function VitrineAdminPage({ initialItems }) {
                             <button
                               type="button"
                               onClick={() => setEditingId((prev) => (prev === item.id ? null : item.id))}
-                              className="inline-flex items-center gap-2 text-[#3ca0de] hover:underline"
+                              className="inline-flex items-center gap-2 text-primary hover:underline"
                             >
                               <Pencil className="w-4 h-4" />
                               Bewerken

@@ -219,7 +219,7 @@ export default function StockAdminPage({ initialProducts, initialCategories, ini
               <h2 className="text-2xl font-bold mb-1">📦 Voorraadbeheer</h2>
               <p className="text-gray-600 text-sm">Beheer producten, prijzen en voorraad.</p>
             </div>
-            <Button onClick={openAdd} className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white">
+            <Button onClick={openAdd} className="bg-primary hover:bg-primary-dark text-white">
               <Plus className="w-4 h-4 mr-2" />Nieuw product
             </Button>
           </div>
@@ -254,7 +254,7 @@ export default function StockAdminPage({ initialProducts, initialCategories, ini
                           <button
                             type="button"
                             onClick={() => openEdit(product)}
-                            className="inline-flex items-center gap-1 text-[#3ca0de] hover:underline"
+                            className="inline-flex items-center gap-1 text-primary hover:underline"
                           >
                             <Pencil className="w-4 h-4" />Bewerken
                           </button>
@@ -339,7 +339,7 @@ export default function StockAdminPage({ initialProducts, initialCategories, ini
                         handleChange("category", cat.name)
                         setShowCategoryPicker(false)
                       }}
-                      className={`border rounded-lg p-3 text-left hover:border-[#3ca0de] hover:shadow-sm transition ${form.category === cat.name ? "border-[#3ca0de] ring-2 ring-[#3ca0de]/20" : "border-gray-200"}`}
+                      className={`border rounded-lg p-3 text-left hover:border-primary hover:shadow-sm transition ${form.category === cat.name ? "border-primary ring-2 ring-primary/20" : "border-gray-200"}`}
                     >
                       <div className="w-full h-24 bg-gray-50 rounded-md flex items-center justify-center overflow-hidden">
                         <DeviceImage src={cat.imageUrl} alt={cat.name} className="w-full h-full object-contain" />
@@ -416,7 +416,7 @@ export default function StockAdminPage({ initialProducts, initialCategories, ini
                   </Button>
                   <Button
                     type="button"
-                    className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white"
+                    className="bg-primary hover:bg-primary-dark text-white"
                     disabled={isCategorySaving}
                     onClick={async () => {
                       const name = String(newCategoryName || "").trim()
@@ -479,7 +479,7 @@ export default function StockAdminPage({ initialProducts, initialCategories, ini
             </div>
             <div className="flex items-center justify-end gap-3">
               <Button type="button" variant="outline" onClick={() => setIsOpen(false)}>Annuleren</Button>
-              <Button type="submit" className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white" disabled={isSaving}>
+              <Button type="submit" className="bg-primary hover:bg-primary-dark text-white" disabled={isSaving}>
                 {editingId ? "Opslaan" : "Toevoegen"}
               </Button>
             </div>

@@ -626,7 +626,7 @@ export default function InvoiceAdminPage() {
                   <Button
                     type="button"
                     onClick={startNewInvoice}
-                    className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white"
+                    className="bg-primary hover:bg-primary-dark text-white"
                   >
                     <Plus className="w-4 h-4 mr-2" />
                     Nieuwe factuur
@@ -650,7 +650,7 @@ export default function InvoiceAdminPage() {
                   <Button
                     type="button"
                     onClick={resendInvoiceEmailToCompany}
-                    className="bg-indigo-100 text-indigo-900 hover:bg-indigo-200"
+                    className="bg-brand-tint text-foreground hover:bg-brand-tint"
                     disabled={!draft.createdAt}
                   >
                     <Mail className="w-4 h-4 mr-2" />Opnieuw naar bedrijf
@@ -955,8 +955,8 @@ export default function InvoiceAdminPage() {
 
               {/* Barcode Scanner */}
               {(draft.type === "reparatie" || draft.type === "verkoop") && !locked && (
-                <div className="mb-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <label className="block text-sm font-medium mb-2 text-blue-900">
+                <div className="mb-6 bg-brand-tint border border-primary/30 rounded-lg p-4">
+                  <label className="block text-sm font-medium mb-2 text-foreground">
                     <BarcodeIcon className="w-4 h-4 inline mr-2" />
                     Scan Barcode
                   </label>
@@ -966,18 +966,18 @@ export default function InvoiceAdminPage() {
                       type="text"
                       value={barcodeInput}
                       onChange={(e) => setBarcodeInput(e.target.value)}
-                      className="flex-1 px-3 py-2 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      className="min-w-0 flex-1 px-3 py-2 border border-primary/30 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
                       placeholder="Scan of typ barcode..."
                       autoFocus
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                      className="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
                     >
                       Toevoegen
                     </button>
                   </form>
-                  <div className="text-xs text-blue-700 mt-2">
+                  <div className="text-xs text-primary mt-2">
                     Scan een product barcode om het automatisch toe te voegen met prijs
                   </div>
                 </div>
@@ -991,7 +991,8 @@ export default function InvoiceAdminPage() {
                   </Button>
                 </div>
 
-                <table className="invoice-table">
+                <div className="overflow-x-auto">
+<table className="invoice-table">
                   <thead>
                     <tr>
                       <th>Omschrijving</th>
@@ -1180,6 +1181,7 @@ export default function InvoiceAdminPage() {
                     })}
                   </tbody>
                 </table>
+</div>
               </div>
 
               <div className="invoice-summary">
@@ -1219,7 +1221,7 @@ export default function InvoiceAdminPage() {
                   type="button"
                   onClick={saveInvoice}
                   disabled={locked}
-                  className="bg-[#3ca0de] hover:bg-[#2d8bc7] text-white"
+                  className="bg-primary hover:bg-primary-dark text-white"
                 >
                   Opslaan
                 </Button>
@@ -1277,7 +1279,7 @@ export default function InvoiceAdminPage() {
                             <button
                               type="button"
                               onClick={() => openInvoice(inv)}
-                              className="inline-flex items-center gap-2 text-[#3ca0de] hover:underline"
+                              className="inline-flex items-center gap-2 text-primary hover:underline"
                             >
                               <Pencil className="w-4 h-4" />Open
                             </button>
@@ -1300,7 +1302,7 @@ export default function InvoiceAdminPage() {
           </div>
         </div>
 
-        <div className="mt-10 flex justify-center">
+        <div className="mt-10 flex justify-start overflow-x-auto sm:justify-center">
           <div ref={printRef} className="invoice-a4">
             <div className="invoice-header">
               <div className="invoice-header-left">

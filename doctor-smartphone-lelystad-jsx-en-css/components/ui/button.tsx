@@ -13,7 +13,7 @@ const buttonVariants = cva(
     // Disabled state
     "disabled:pointer-events-none disabled:opacity-50",
     // Focus ring consistent with inputs/selects
-    "focus:ring-2 focus:ring-[#3ca0de] focus:border-[#3ca0de]",
+    "focus:ring-2 focus:ring-primary focus:border-primary",
     // Error state
     "aria-invalid:ring-destructive/20 aria-invalid:border-destructive",
   ].join(" "),

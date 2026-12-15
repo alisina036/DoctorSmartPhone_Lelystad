@@ -109,7 +109,7 @@ export default function DymoPrintComponent() {
                 type="text"
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="iPhone 16 Plus Case"
               />
             </div>
@@ -123,7 +123,7 @@ export default function DymoPrintComponent() {
                 step="0.01"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="29.99"
               />
             </div>
@@ -136,7 +136,7 @@ export default function DymoPrintComponent() {
                 type="text"
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="24082133930"
               />
             </div>
@@ -195,7 +195,7 @@ export default function DymoPrintComponent() {
             </div>
           )}
 
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-blue-800">
+          <div className="bg-brand-tint border border-primary/30 rounded-lg p-4 text-sm text-primary">
             <div className="font-semibold mb-2">💡 Debug Info:</div>
             <ul className="space-y-1 ml-4 list-disc">
               <li>Frontend print via /api/admin/dymo/python-native-proxy</li>
