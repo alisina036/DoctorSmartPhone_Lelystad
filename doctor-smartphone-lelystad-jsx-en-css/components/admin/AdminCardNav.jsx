@@ -34,6 +34,7 @@ const AdminCardNav = () => {
       links: [
         { label: 'Kassa', href: '/admin/kassa' },
         { label: 'Offerte', href: '/admin/offerte' },
+        { label: 'Werkplaats', href: '/admin/werkplaats' },
         { label: 'Vitrine', href: '/admin/vitrine' },
         { label: 'Hero Carousel', href: '/admin/carousel' }
       ]

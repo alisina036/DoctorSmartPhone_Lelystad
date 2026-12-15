@@ -56,7 +56,7 @@ export default function QuoteDocument({ quote }) {
                 <span className="font-semibold">{l.name}</span>
                 {l.quality && <span> ({l.quality})</span>}
               </td>
-              <td className="py-2.5 pr-3 text-xs text-[#5B5B63]">{lineWarranty(l) || "—"}</td>
+              <td className="py-2.5 pr-3 text-xs text-[#5B5B63]">{lineWarranty(l) || "Geen garantietermijn"}</td>
               <td className="py-2.5 text-right font-semibold">{euro(l.price)}</td>
             </tr>
           ))}
