@@ -1,13 +1,24 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle, Check, Loader2, Search, X } from 'lucide-react'
+import { AlertTriangle, Check, Loader2, Search, Trash2, X } from 'lucide-react'
 import { getDeviceRepairsAdmin, saveDeviceRepairs } from '@/app/admin/actions'
 import { groupByCategory } from '@/lib/repair-categories'
+import { isDiagnose, qualityRank, repairTitle } from '@/lib/repair-display'
 
-const isDiagnose = (name) => /diagnose|onderzoek/i.test(name || '')
-const repairTitle = (name) => (isDiagnose(name) ? 'Gratis diagnose' : name)
-const isScreen = (name) => name === 'Scherm vervangen' || name === 'Beeldscherm en glas'
+const WARRANTY_OPTIONS = [
+  ['', 'Geen termijn'],
+  ['3', '3 maanden'],
+  ['6', '6 maanden'],
+  ['12', '1 jaar'],
+  ['24', '2 jaar'],
+]
+const QUALITY_PRESETS = [
+  { name: 'Origineel', warrantyMonths: '12' },
+  { name: 'Premium (niet-origineel)', warrantyMonths: '3' },
+  { name: 'Basic (niet-origineel)', warrantyMonths: '3' },
+  { name: 'Kopie (Klasse A)', warrantyMonths: '3' },
+]
 
 // Prijsveld: leeg = 0. Komma en punt zijn beide goed.
 const parsePrice = (text) => {
@@ -18,25 +29,42 @@ const parsePrice = (text) => {
 }
 const show = (n) => (Number(n) > 0 ? String(n).replace('.', ',') : '')
 
-// Schermen met kwaliteiten (screenQualities) krijgen per kwaliteit een prijs; alle andere reparaties één prijs.
 const toRow = (repair) => ({
   id: repair.id,
   name: repair.name,
   order: repair.order ?? 0,
   price: show(repair.price),
-  qualities: isScreen(repair.name) ? (repair.screenQualities || []).map((q) => ({ name: q.name, price: show(q.price), enabled: q.enabled !== false })) : [],
+  onRequest: !!repair.onRequest,
+  warrantyMonths: repair.warrantyMonths == null ? '' : String(repair.warrantyMonths),
+  qualities: [...(repair.qualities?.length ? repair.qualities : repair.screenQualities || [])].sort((a, b) => qualityRank(a.name) - qualityRank(b.name)).map((q) => ({
+    name: q.name,
+    price: show(q.price),
+    enabled: q.enabled !== false,
+    onRequest: !!q.onRequest,
+    warrantyMonths: q.warrantyMonths == null ? '' : String(q.warrantyMonths),
+  })),
 })
 
-const signature = (row) => JSON.stringify([parsePrice(row.price), row.qualities.map((q) => [q.name, parsePrice(q.price), q.enabled])])
+const signature = (row) =>
+  JSON.stringify([parsePrice(row.price), row.onRequest, row.warrantyMonths, row.qualities.map((q) => [q.name, parsePrice(q.price), q.enabled, q.onRequest, q.warrantyMonths])])
 
 const isInvalid = (row) => parsePrice(row.price) === null || row.qualities.some((q) => parsePrice(q.price) === null)
 
-const isPriced = (row) => (row.qualities.length ? row.qualities.some((q) => q.enabled && (parsePrice(q.price) ?? 0) > 0) : (parsePrice(row.price) ?? 0) > 0)
+const isPriced = (row) =>
+  row.qualities.length ? row.qualities.some((q) => q.enabled && ((parsePrice(q.price) ?? 0) > 0 || q.onRequest)) : (parsePrice(row.price) ?? 0) > 0 || row.onRequest
 
 const toPayload = (row) => ({
   id: row.id,
   price: parsePrice(row.price) ?? 0,
-  qualities: row.qualities.map((q) => ({ name: q.name, price: parsePrice(q.price) ?? 0, enabled: q.enabled })),
+  onRequest: row.onRequest,
+  warrantyMonths: row.warrantyMonths === '' ? null : Number(row.warrantyMonths),
+  qualities: row.qualities.map((q) => ({
+    name: q.name,
+    price: parsePrice(q.price) ?? 0,
+    enabled: q.enabled,
+    onRequest: q.onRequest,
+    warrantyMonths: q.warrantyMonths === '' ? null : Number(q.warrantyMonths),
+  })),
 })
 
 /**
@@ -142,7 +170,7 @@ export default function DeviceRepairsDrawer({ device, repairTypes = [], onClose,
           <div>
             <h2 className="text-xl font-bold">Prijzen: {device.name}</h2>
             <p className="text-sm text-gray-600">
-              {load.state === 'ready' ? `${pricedCount} van ${totalCount} prijzen ingevuld` : 'Laden…'} · Zelfde categorieën als de reparatiewizard
+              {load.state === 'ready' ? `${pricedCount} van ${totalCount} prijzen ingevuld` : 'Laden…'} · Zelfde categorieën als de wizard op de homepage
             </p>
           </div>
           <button type="button" onClick={requestClose} className="rounded-full p-2 hover:bg-gray-200" aria-label="Sluiten">
@@ -266,9 +294,47 @@ function PriceField({ value, onChange, disabled, label }) {
   )
 }
 
+function WarrantySelect({ value, onChange, disabled, label }) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      disabled={disabled}
+      aria-label={label}
+      className="rounded-md border border-gray-300 bg-white py-1.5 pl-2 pr-6 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+    >
+      {WARRANTY_OPTIONS.map(([v, text]) => (
+        <option key={v} value={v}>
+          {text}
+        </option>
+      ))}
+      {value !== '' && !WARRANTY_OPTIONS.some(([v]) => v === value) && <option value={value}>{value} maanden</option>}
+    </select>
+  )
+}
+
 function RepairRow({ row, icon, dirty, disabled, onChange, onQuality }) {
   const diagnose = isDiagnose(row.name)
   const hasQualities = row.qualities.length > 0
+  const used = new Set(row.qualities.map((q) => q.name.toLowerCase()))
+
+  const addQuality = (preset) => {
+    // De eerste kwaliteit neemt de huidige prijs over.
+    const first = !hasQualities
+    onChange({
+      qualities: [
+        ...row.qualities,
+        { name: preset.name, price: first ? row.price : '', enabled: true, onRequest: first ? row.onRequest : false, warrantyMonths: preset.warrantyMonths },
+      ],
+      ...(first ? { price: '', onRequest: false, warrantyMonths: '' } : {}),
+    })
+  }
+  const removeQuality = (index) => {
+    const qualities = row.qualities.filter((_, i) => i !== index)
+    // Blijft er één over, dan wordt het weer een gewone prijs.
+    onChange(qualities.length === 1 ? { qualities: [], price: qualities[0].price, onRequest: qualities[0].onRequest, warrantyMonths: qualities[0].warrantyMonths } : { qualities })
+  }
+
   return (
     <li className={`rounded-lg border p-3 ${dirty ? 'border-primary bg-brand-tint' : 'border-gray-200 bg-white'}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -278,18 +344,77 @@ function RepairRow({ row, icon, dirty, disabled, onChange, onQuality }) {
           </div>
           <span className="text-sm font-semibold leading-tight">{repairTitle(row.name)}</span>
         </div>
+
         {diagnose && <span className="text-sm text-gray-600">Gratis, altijd inbegrepen</span>}
-        {!diagnose && !hasQualities && <PriceField value={row.price} onChange={(price) => onChange({ price })} disabled={disabled} label={`Prijs ${row.name}`} />}
+
+        {!diagnose && !hasQualities && (
+          <div className="flex flex-wrap items-center gap-3">
+            <PriceField value={row.price} onChange={(price) => onChange({ price, ...(parsePrice(price) > 0 ? { onRequest: false } : {}) })} disabled={disabled} label={`Prijs ${row.name}`} />
+            <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+              <input
+                type="checkbox"
+                checked={row.onRequest}
+                disabled={disabled || (parsePrice(row.price) ?? 0) > 0}
+                onChange={(e) => onChange({ onRequest: e.target.checked })}
+                className="h-4 w-4 accent-[var(--primary)]"
+              />
+              Op aanvraag
+            </label>
+            <WarrantySelect value={row.warrantyMonths} onChange={(warrantyMonths) => onChange({ warrantyMonths })} disabled={disabled} label={`Garantie ${row.name}`} />
+          </div>
+        )}
+
+        {!diagnose && (
+          <select
+            value=""
+            disabled={disabled}
+            onChange={(e) => {
+              const preset = QUALITY_PRESETS.find((p) => p.name === e.target.value)
+              if (preset) addQuality(preset)
+            }}
+            aria-label={`Kwaliteit toevoegen aan ${row.name}`}
+            className="rounded-md border border-dashed border-gray-400 bg-white py-1.5 pl-2 pr-6 text-sm text-gray-700 focus:border-primary focus:outline-none"
+          >
+            <option value="">+ Kwaliteit</option>
+            {QUALITY_PRESETS.filter((p) => !used.has(p.name.toLowerCase())).map((p) => (
+              <option key={p.name} value={p.name}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
+
       {hasQualities && (
         <ul className="mt-3 space-y-2 border-t border-dashed pt-3">
           {row.qualities.map((q, index) => (
             <li key={q.name} className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-gray-50 px-3 py-2 ${q.enabled ? '' : 'opacity-60'}`}>
               <label className="flex min-w-[12rem] flex-1 cursor-pointer items-center gap-2 text-sm font-medium">
-                <input type="checkbox" checked={q.enabled} disabled={disabled} onChange={(e) => onQuality(index, { enabled: e.target.checked })} className="h-4 w-4 accent-[var(--primary)]" aria-label={`${q.name} tonen`} />
+                <input
+                  type="checkbox"
+                  checked={q.enabled}
+                  disabled={disabled}
+                  onChange={(e) => onQuality(index, { enabled: e.target.checked })}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                  aria-label={`${q.name} tonen`}
+                />
                 {q.name}
               </label>
-              <PriceField value={q.price} onChange={(price) => onQuality(index, { price })} disabled={disabled} label={`Prijs ${row.name} ${q.name}`} />
+              <PriceField value={q.price} onChange={(price) => onQuality(index, { price, ...(parsePrice(price) > 0 ? { onRequest: false } : {}) })} disabled={disabled} label={`Prijs ${row.name} ${q.name}`} />
+              <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+                <input
+                  type="checkbox"
+                  checked={q.onRequest}
+                  disabled={disabled || (parsePrice(q.price) ?? 0) > 0}
+                  onChange={(e) => onQuality(index, { onRequest: e.target.checked })}
+                  className="h-4 w-4 accent-[var(--primary)]"
+                />
+                Op aanvraag
+              </label>
+              <WarrantySelect value={q.warrantyMonths} onChange={(warrantyMonths) => onQuality(index, { warrantyMonths })} disabled={disabled} label={`Garantie ${row.name} ${q.name}`} />
+              <button type="button" disabled={disabled} onClick={() => removeQuality(index)} className="rounded p-1 text-red-500 hover:bg-red-50 hover:text-red-700" title={`${q.name} verwijderen`}>
+                <Trash2 className="h-4 w-4" />
+              </button>
             </li>
           ))}
         </ul>

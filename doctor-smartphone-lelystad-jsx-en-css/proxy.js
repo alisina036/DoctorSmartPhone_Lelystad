@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { getAdminSessionCookieName, verifyAdminSessionToken } from "@/lib/admin-session"
 
 // Wat bezoekers zonder inloggen mogen. Al het andere onder /api vereist een admin-sessie.
-const PUBLIC_GET = ["brands", "devices", "repairs", "repair-types", "hero-carousel", "vitrine-items", "google-reviews"]
+const PUBLIC_GET = ["catalog", "brands", "devices", "repairs", "repair-types", "hero-carousel", "vitrine-items", "google-reviews"]
 
 function isPublicApi(pathname, method) {
   const route = pathname.replace(/^\/api\//, "").replace(/\/$/, "")

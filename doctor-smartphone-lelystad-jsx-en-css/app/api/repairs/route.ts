@@ -4,6 +4,7 @@ import { CATALOG_TAG, getDeviceRepairs } from '@/lib/catalog'
 import connectDB from '@/lib/mongodb'
 import { Repair } from '@/lib/models/Repair'
 import { hasDatabase, demoWriteResponse } from "@/lib/database"
+import { catalogCacheHeaders } from "@/lib/http-cache"
 import { mockRepairs } from "@/lib/mock-data"
 
 export async function GET(req: NextRequest) {
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
     if (!deviceId) return NextResponse.json({ error: 'deviceId is verplicht' }, { status: 400 })
 
     const repairs = await getDeviceRepairs(deviceId)
-    return NextResponse.json(repairs)
+    return NextResponse.json(repairs, { headers: catalogCacheHeaders(req) })
   } catch (error) {
     console.error('Error fetching repairs:', error)
     return NextResponse.json({ error: 'Failed to fetch repairs' }, { status: 500 })

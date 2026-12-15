@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server"
+import { revalidateTag } from "next/cache"
+import { CATALOG_TAG, getHeroItems } from "@/lib/catalog"
+import { catalogCacheHeaders } from "@/lib/http-cache"
 import { nanoid } from "nanoid"
 import connectDB from "@/lib/mongodb"
 import { HeroCarousel } from "@/lib/models/HeroCarousel"
@@ -7,12 +10,11 @@ import { hasDatabase, demoWriteResponse } from "@/lib/database"
 import { mockCarouselItems } from "@/lib/mock-data"
 
 // GET - Haal alle carousel items op
-export async function GET() {
-  if (!hasDatabase()) return NextResponse.json(mockCarouselItems)
+export async function GET(request) {
+  const headers = catalogCacheHeaders(request)
+  if (!hasDatabase()) return NextResponse.json(mockCarouselItems, { headers })
   try {
-    await connectDB()
-    const items = await HeroCarousel.find({ isActive: true }).sort({ order: 1, createdAt: -1 }).lean()
-    return NextResponse.json(items)
+    return NextResponse.json(await getHeroItems(), { headers })
   } catch (error) {
     console.error("Error fetching hero carousel items:", error)
     return NextResponse.json({ error: "Failed to fetch items" }, { status: 500 })
@@ -33,6 +35,7 @@ export async function POST(request) {
       isActive: body.isActive !== false,
     })
 
+    revalidateTag(CATALOG_TAG, { expire: 0 })
     return NextResponse.json(newItem, { status: 201 })
   } catch (error) {
     console.error("Error creating hero carousel item:", error)
@@ -58,6 +61,7 @@ export async function PUT(request) {
       return NextResponse.json({ error: "Item not found" }, { status: 404 })
     }
 
+    revalidateTag(CATALOG_TAG, { expire: 0 })
     return NextResponse.json(updated)
   } catch (error) {
     console.error("Error updating hero carousel item:", error)
@@ -95,6 +99,7 @@ export async function DELETE(request) {
       }
     }
 
+    revalidateTag(CATALOG_TAG, { expire: 0 })
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Error deleting hero carousel item:", error)

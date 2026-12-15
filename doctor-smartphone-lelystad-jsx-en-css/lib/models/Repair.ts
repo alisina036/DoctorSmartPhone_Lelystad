@@ -6,6 +6,18 @@ export interface IRepair {
   name: string
   price: number
   order?: number
+  // Op aanvraag: de prijs is niet vast en wordt per klant bepaald (price = 0).
+  onRequest?: boolean
+  // Garantie in maanden voor deze reparatie (zonder kwaliteitsopties). Leeg = geen termijn vermeld.
+  warrantyMonths?: number | null
+  // Kwaliteitsopties (origineel, premium, basic, ...), per optie een eigen prijs en garantie.
+  qualities?: Array<{
+    name: string
+    price: number
+    enabled: boolean
+    onRequest?: boolean
+    warrantyMonths?: number | null
+  }>
   screenQualities?: Array<{
     name: string
     price: number
@@ -19,6 +31,20 @@ const RepairSchema = new Schema<IRepair>({
   name: { type: String, required: true },
   price: { type: Number, required: true },
   order: { type: Number, default: 0 },
+  onRequest: { type: Boolean, default: false },
+  warrantyMonths: { type: Number, default: null },
+  qualities: [
+    new Schema(
+      {
+        name: { type: String, required: true },
+        price: { type: Number, required: true, default: 0 },
+        enabled: { type: Boolean, required: true, default: true },
+        onRequest: { type: Boolean, default: false },
+        warrantyMonths: { type: Number, default: null },
+      },
+      { _id: false }
+    )
+  ],
   screenQualities: [
     new Schema(
       {

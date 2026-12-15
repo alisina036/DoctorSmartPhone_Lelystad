@@ -33,6 +33,7 @@ const AdminCardNav = () => {
       textColor: '#fff',
       links: [
         { label: 'Kassa', href: '/admin/kassa' },
+        { label: 'Offerte', href: '/admin/offerte' },
         { label: 'Vitrine', href: '/admin/vitrine' },
         { label: 'Hero Carousel', href: '/admin/carousel' }
       ]

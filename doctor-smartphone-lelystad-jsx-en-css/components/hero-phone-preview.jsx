@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronRight, ShieldCheck, Store, Wrench } from "lucide-react"
 import BrandLogo from "@/components/brand-logo"
 import { siteConfig } from "@/config/siteConfig"
+import { fetchBundle } from "@/lib/catalog-client"
 
 const SLIDE_MS = 4500
 const BRANDS = ["apple", "samsung", "google", "xiaomi", "oppo", "oneplus"]
@@ -120,8 +121,8 @@ export default function HeroPhonePreview() {
 
   useEffect(() => {
     let active = true
-    fetch("/api/hero-carousel")
-      .then((res) => (res.ok ? res.json() : []))
+    fetchBundle()
+      .then((bundle) => bundle.hero)
       .then((data) => {
         if (active && Array.isArray(data)) {
           setPhotos(data.filter((item) => item?.imageUrl))

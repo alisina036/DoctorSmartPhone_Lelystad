@@ -79,7 +79,7 @@ export default async function AdminPage({ searchParams }) {
   if (isAuthenticated && hasDatabase() && !dbError && activeTab === 'toestellen') {
     try {
       const counts = await Repair.aggregate([
-        { $match: { $or: [{ price: { $gt: 0 } }, { 'screenQualities.price': { $gt: 0 } }] } },
+        { $match: { $or: [{ price: { $gt: 0 } }, { onRequest: true }, { 'qualities.price': { $gt: 0 } }, { 'screenQualities.price': { $gt: 0 } }] } },
         { $match: { name: { $ne: 'Onderzoek' } } },
         { $group: { _id: '$deviceId', n: { $sum: 1 } } },
       ])

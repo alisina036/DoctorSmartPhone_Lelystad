@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { fetchBundle } from "@/lib/catalog-client"
 import MotionCarousel from "./motion-carousel"
 
 export default function HeroCarousel() {
@@ -10,8 +11,7 @@ export default function HeroCarousel() {
     // Laad carousel items van API
     const loadItems = async () => {
       try {
-        const res = await fetch("/api/hero-carousel")
-        const data = await res.json()
+        const data = (await fetchBundle()).hero
         setItems(Array.isArray(data) && data.length > 0 ? data : [])
       } catch (e) {
         console.error("Failed to load carousel items:", e)

@@ -74,7 +74,7 @@ export default function InventoryAdminPage() {
       setLoading(true)
       
       // Laad device models
-      const deviceRes = await fetch('/api/devices')
+      const deviceRes = await fetch('/api/devices?fresh=1')
       const deviceData = await deviceRes.json()
       console.log('Devices loaded:', deviceData)
       setDeviceModels(Array.isArray(deviceData) ? deviceData : deviceData.devices || [])
