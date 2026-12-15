@@ -1,18 +1,21 @@
 import { getBrands, getDevices, getRepairTypes, getRepairsForDevices } from "@/lib/catalog"
 import { hasDatabase } from "@/lib/database"
+import { isVisibleRepair } from "@/lib/repair-display"
 import { mockBrands, mockDevices, mockRepairs, mockRepairTypes } from "@/lib/mock-data"
 
 const collator = new Intl.Collator("nl", { sensitivity: "base", numeric: true })
 const byOrderThenName = (a, b) => (a.order ?? 0) - (b.order ?? 0) || collator.compare(a.name, b.name)
 
-const isScreenRepair = (name) => name === "Beeldscherm en glas" || name === "Scherm vervangen"
-
-// Eén regel per reparatie; het scherm krijgt een regel per ingeschakelde kwaliteit.
+// Eén regel per reparatie. Alleen de velden die de prijslijst nodig heeft (de HTML van een merkpagina bevat alle modellen);
+// de opties (kwaliteiten, garantie) worden in de browser uit deze velden opgebouwd met repairOptions().
 function priceRows(repairs) {
-  return repairs.flatMap((repair) => {
-    const qualities = isScreenRepair(repair.name) ? (repair.screenQualities || []).filter((q) => q.enabled) : []
-    if (qualities.length === 0) return [{ name: repair.name, price: Number(repair.price || 0) }]
-    return qualities.map((q) => ({ name: `${repair.name} – ${q.name}`, price: Number(q.price || 0) }))
+  return repairs.filter(isVisibleRepair).map((repair) => {
+    const row = { name: repair.name, price: Number(repair.price || 0) }
+    if (repair.onRequest) row.onRequest = true
+    if (repair.warrantyMonths != null) row.warrantyMonths = repair.warrantyMonths
+    if (repair.qualities?.length) row.qualities = repair.qualities
+    else if (repair.screenQualities?.length > 1) row.screenQualities = repair.screenQualities
+    return row
   })
 }
 

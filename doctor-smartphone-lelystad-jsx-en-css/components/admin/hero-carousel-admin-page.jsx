@@ -33,7 +33,7 @@ export default function HeroCarouselAdminPage() {
 
   const loadItems = async () => {
     try {
-      const res = await fetch("/api/hero-carousel")
+      const res = await fetch("/api/hero-carousel?fresh=1")
       const data = await res.json()
       setItems(Array.isArray(data) ? data : [])
     } catch (e) {

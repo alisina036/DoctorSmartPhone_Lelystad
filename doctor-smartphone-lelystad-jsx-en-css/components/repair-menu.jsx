@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import BrandLogo from "@/components/brand-logo"
 import { ChevronDown } from "lucide-react"
-import { fetchCatalog } from "@/lib/catalog-client"
+import { fetchBundle } from "@/lib/catalog-client"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 
 const CATEGORIES = [
@@ -22,9 +22,7 @@ export function useRepairMenu() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [brands, devices] = await Promise.all(
-          ["/api/brands", "/api/devices"].map(fetchCatalog),
-        )
+        const { brands, devices } = await fetchBundle()
         if (!Array.isArray(brands) || !Array.isArray(devices)) return
         const sorted = [...brands].sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || collator.compare(a.name, b.name))
         const hasDevices = new Set(devices.map((d) => d.brandId))

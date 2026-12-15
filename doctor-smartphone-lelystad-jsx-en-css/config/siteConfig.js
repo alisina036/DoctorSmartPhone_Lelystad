@@ -61,6 +61,10 @@ export const siteConfig = {
     src: "/doctor-smartphone-logo..png",
     width: 2420,
     height: 456,
+    // Het logo heeft donkere letters en werkt dus ook op wit (offertes, mails).
+    srcOnLight: "/doctor-smartphone-logo..png",
+    widthOnLight: 2420,
+    heightOnLight: 456,
   },
 
   // Gebruikt in e-mails, waar CSS-variabelen niet werken. De website-styling staat in app/globals.css.
@@ -81,6 +85,15 @@ export const telHref = isFilled(siteConfig.phone.international) ? `tel:${siteCon
 export const whatsappHref = isFilled(siteConfig.whatsapp.number)
   ? `https://wa.me/${siteConfig.whatsapp.number}`
   : "/contact"
+
+/** WhatsApp-link met een voorgevulde tekst. */
+export const whatsappLink = (text = "") =>
+  isFilled(siteConfig.whatsapp.number)
+    ? `https://wa.me/${siteConfig.whatsapp.number}${text ? `?text=${encodeURIComponent(text)}` : ""}`
+    : "/contact"
+
+/** Eén zin voor op de site en de offerte. */
+export const warrantySummary = `${siteConfig.warrantyMonths} maanden garantie op reparaties`
 
 export const mailHref = isFilled(siteConfig.email) ? `mailto:${siteConfig.email}` : "/contact"
 

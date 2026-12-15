@@ -4,6 +4,7 @@ import { CATALOG_TAG, getDevices } from '@/lib/catalog'
 import connectDB from '@/lib/mongodb'
 import { Device } from '@/lib/models/Device'
 import { hasDatabase, demoWriteResponse } from "@/lib/database"
+import { catalogCacheHeaders } from "@/lib/http-cache"
 import { mockDevices } from "@/lib/mock-data"
 
 export async function GET(req: NextRequest) {
@@ -16,7 +17,7 @@ export async function GET(req: NextRequest) {
     const devices = (await getDevices()).filter(
       (d: any) => (!brandId || d.brandId === brandId) && (!type || d.type === type),
     )
-    return NextResponse.json(devices)
+    return NextResponse.json(devices, { headers: catalogCacheHeaders(req) })
   } catch (error) {
     console.error('Error fetching devices:', error)
     return NextResponse.json({ error: 'Failed to fetch devices' }, { status: 500 })

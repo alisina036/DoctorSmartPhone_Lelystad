@@ -462,7 +462,7 @@ export async function deleteScreenQuality(formData: FormData) {
     const repair: any = await Repair.findOne({ id: repairId })
     if (!repair) return
     if (!isScreenRepairName(repair.name)) return
-    const list: any[] = (repair.screenQualities || []).filter(q => q.name !== name)
+    const list: any[] = (repair.screenQualities || []).filter((q: any) => q.name !== name)
     repair.screenQualities = list
     await repair.save()
     refreshAdmin()
@@ -730,11 +730,11 @@ export async function reorderItem(formData: FormData) {
       const scopeVal = scopeValue || (current as any)[scopeField]
       const scope: any = { [scopeField]: scopeVal }
       const field = orderField || 'order'
-      const all = await Device.find(scope).lean()
+      const all: any[] = await Device.find(scope).lean()
       all.sort((a, b) => ((a[field] ?? 0) - (b[field] ?? 0)) || collator.compare(a.name, b.name))
       const orders = all.map(x => x[field] ?? 0)
       if (new Set(orders).size !== orders.length) await normalizeSequential(all, Device, scope, field)
-      const list = await Device.find(scope).sort({ [field]: 1, name: 1 }).lean()
+      const list: any[] = await Device.find(scope).sort({ [field]: 1, name: 1 }).lean()
       const i = list.findIndex(x => x.id === id)
       if (i < 0) throw new Error('Device not found in scope')
       const prev = i > 0 ? list[i-1] : null
@@ -980,5 +980,92 @@ export async function saveDeviceOrderByType(formData: FormData) {
   } catch (error) {
     unstable_rethrow(error)
     console.error('Error saving device order by type:', error)
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Prijzenpaneel per toestel (slide-over): ophalen en in één keer opslaan, zonder redirect of paginaverversing.
+// ---------------------------------------------------------------------------
+
+type QualityInput = { name?: unknown; price?: unknown; enabled?: unknown; onRequest?: unknown; warrantyMonths?: unknown }
+type RepairChange = { id?: unknown; price?: unknown; onRequest?: unknown; warrantyMonths?: unknown; qualities?: unknown }
+export type SaveRepairsResult = { ok: true; saved: number } | { ok: false; error: string }
+
+const toMoney = (value: unknown): number | null => {
+  const n = typeof value === 'string' ? Number(value.replace(',', '.')) : Number(value)
+  return Number.isFinite(n) && n >= 0 && n <= 10000 ? Math.round(n * 100) / 100 : null
+}
+const toWarranty = (value: unknown): number | null | undefined => {
+  if (value === null || value === undefined || value === '') return null
+  const n = Number(value)
+  return Number.isInteger(n) && n >= 0 && n <= 120 ? n : undefined // undefined = ongeldig
+}
+
+export async function getDeviceRepairsAdmin(deviceId: string) {
+  await requireAdmin()
+  if (!deviceId) return { ok: false as const, error: 'Geen toestel opgegeven.' }
+  if (!hasDatabase()) return { ok: false as const, error: 'Demo-modus: er is geen database gekoppeld.' }
+  try {
+    await connectDB()
+    const repairs = await Repair.find({ deviceId })
+      .select('id name price order onRequest warrantyMonths qualities screenQualities')
+      .sort({ order: 1, name: 1 })
+      .lean()
+    return { ok: true as const, repairs: JSON.parse(JSON.stringify(repairs)) as any[] }
+  } catch (error) {
+    console.error('Error loading device repairs:', error)
+    return { ok: false as const, error: 'De prijzen konden niet worden geladen.' }
+  }
+}
+
+export async function saveDeviceRepairs(deviceId: string, changes: RepairChange[]): Promise<SaveRepairsResult> {
+  await requireAdmin()
+  if (!hasDatabase()) return { ok: false, error: 'Demo-modus: er wordt niets opgeslagen.' }
+  if (!deviceId || !Array.isArray(changes) || changes.length === 0) return { ok: false, error: 'Er zijn geen wijzigingen om op te slaan.' }
+  if (changes.length > 200) return { ok: false, error: 'Te veel wijzigingen tegelijk.' }
+
+  const ops: any[] = []
+  for (const change of changes) {
+    const id = typeof change.id === 'string' ? change.id : ''
+    if (!id) return { ok: false, error: 'Een reparatie mist zijn id.' }
+    const warrantyMonths = toWarranty(change.warrantyMonths)
+    if (warrantyMonths === undefined) return { ok: false, error: 'Ongeldige garantietermijn.' }
+
+    const rawQualities: QualityInput[] = Array.isArray(change.qualities) ? (change.qualities as QualityInput[]) : []
+    if (rawQualities.length > 8) return { ok: false, error: 'Maximaal 8 kwaliteiten per reparatie.' }
+    const qualities: Array<{ name: string; price: number; enabled: boolean; onRequest: boolean; warrantyMonths: number | null }> = []
+    for (const q of rawQualities) {
+      const name = typeof q.name === 'string' ? q.name.trim() : ''
+      const price = toMoney(q.price ?? 0)
+      const qWarranty = toWarranty(q.warrantyMonths)
+      if (!name || name.length > 40 || price === null || qWarranty === undefined) return { ok: false, error: `Ongeldige kwaliteit bij ${id}.` }
+      if (qualities.some((x) => x.name.toLowerCase() === name.toLowerCase())) return { ok: false, error: `Kwaliteit "${name}" staat dubbel.` }
+      qualities.push({ name, price, enabled: q.enabled !== false, onRequest: q.onRequest === true && price === 0, warrantyMonths: qWarranty })
+    }
+
+    let price = toMoney(change.price ?? 0)
+    if (price === null) return { ok: false, error: `Ongeldige prijs bij ${id}.` }
+    let onRequest = change.onRequest === true && price === 0
+    if (qualities.length) {
+      // Met kwaliteitsopties geldt de laagste prijs als "vanaf"-prijs.
+      const live = qualities.filter((q) => q.enabled)
+      const priced = live.filter((q) => q.price > 0).map((q) => q.price)
+      price = priced.length ? Math.min(...priced) : 0
+      onRequest = price === 0 && live.some((q) => q.onRequest)
+    }
+    const set: Record<string, unknown> = { price, onRequest, warrantyMonths: qualities.length ? null : warrantyMonths, qualities }
+    // De oude schermcode leest nog screenQualities; houd die gelijk.
+    set.screenQualities = qualities.map(({ name, price: p, enabled }) => ({ name, price: p, enabled }))
+    ops.push({ updateOne: { filter: { id, deviceId }, update: { $set: set } } })
+  }
+
+  try {
+    await connectDB()
+    const result = await Repair.bulkWrite(ops)
+    updateTag(CATALOG_TAG) // één keer, geen revalidatePath('/admin'): het paneel werkt zijn eigen staat bij
+    return { ok: true, saved: result.matchedCount }
+  } catch (error) {
+    console.error('Error saving device repairs:', error)
+    return { ok: false, error: 'Opslaan is mislukt. Probeer het opnieuw.' }
   }
 }
