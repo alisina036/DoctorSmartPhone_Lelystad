@@ -8,6 +8,7 @@ function isPublicApi(pathname, method) {
   const route = pathname.replace(/^\/api\//, "").replace(/\/$/, "")
   if (route === "admin/login" || route === "admin/logout") return true
   if (route === "appointments") return method === "POST"
+  if (route === "quote-requests") return method === "POST"
   return (method === "GET" || method === "HEAD") && PUBLIC_GET.includes(route)
 }
 

@@ -405,7 +405,7 @@ export default function DeviceSelector({ initialBrandId }) {
                             <p className="text-sm text-gray-600">
                               Voor de {selectedDevice?.name} maken we graag een prijs op maat. Gratis diagnose is altijd inbegrepen.
                             </p>
-                            <ContactActions message={`Hallo, ik wil graag een prijs voor een reparatie aan mijn ${selectedDevice?.name}.`} />
+                            <ContactActions quote={{ device: selectedDevice?.name }} message={`Hallo, ik wil graag een prijs voor een reparatie aan mijn ${selectedDevice?.name}.`} />
                           </div>
                         )}
                         <RepairCategories
@@ -555,7 +555,7 @@ function RepairCard({ repair, deviceName, iconUrl, selectedQuality, onSelectQual
         {kind === "request" && (
           <div className="space-y-2">
             <span className="block text-base font-bold text-primary">Op aanvraag</span>
-            <ContactActions compact message={`Hallo, ik wil graag een prijs voor ${repair.name}${chosen.name ? ` (${chosen.name})` : ""} van mijn ${deviceName}.`} />
+            <ContactActions compact quote={{ device: deviceName, repair: `${repairTitle(repair.name)}${chosen.name ? ` (${chosen.name})` : ""}` }} message={`Hallo, ik wil graag een prijs voor ${repair.name}${chosen.name ? ` (${chosen.name})` : ""} van mijn ${deviceName}.`} />
           </div>
         )}
       </div>

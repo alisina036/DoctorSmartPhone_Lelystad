@@ -6,25 +6,27 @@ import { AlertTriangle, Check, Loader2, Mail, Plus, Printer, Search, Trash2 } fr
 import { fetchBundle } from '@/lib/catalog-client'
 import { createIndex, search, tokenize } from '@/lib/fuzzy'
 import { getDeviceRepairsAdmin } from '@/app/admin/actions'
-import { emailQuote, listQuotes, loadQuote, saveQuote, setQuoteStatus } from '@/app/admin/offerte/actions'
+import { emailQuote, loadQuote, saveQuote } from '@/app/admin/offerte/actions'
 import { groupByCategory } from '@/lib/repair-categories'
 import { isDiagnose, repairOptions, repairTitle } from '@/lib/repair-display'
 import { computeTotals, euro, lineWarranty, MULTI_REPAIR_DISCOUNT, VALID_DAYS } from '@/lib/quote'
 import QuoteDocument from '@/components/quote-document'
 
 const blank = () => ({ id: null, number: null, createdAt: null, validUntil: null, validDays: VALID_DAYS, customer: { name: '', email: '', phone: '' }, note: '', lines: [], discount: 0, discountTouched: false })
-const STATUSES = ['concept', 'verzonden', 'akkoord', 'afgewezen']
 const field = 'w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary'
 const parseMoney = (t) => {
   const n = Number(String(t ?? '').trim().replace(',', '.'))
   return Number.isFinite(n) && n >= 0 && n <= 10000 ? Math.round(n * 100) / 100 : null
 }
 
-export default function QuoteBuilder() {
+/**
+ * `command` komt van het werkblad: { type: 'open', id } opent een bestaande offerte, { type: 'prefill', customer, note }
+ * start een nieuwe met klantgegevens uit een aanvraag. `onChanged` meldt dat de lijst met offertes is veranderd.
+ */
+export default function QuoteBuilder({ command = null, onChanged = () => {} }) {
   const [quote, setQuote] = useState(blank)
   const [dirty, setDirty] = useState(false)
   const [status, setStatus] = useState({ kind: 'idle', message: '' })
-  const [recent, setRecent] = useState([])
   const [catalog, setCatalog] = useState({ brands: [], devices: [], types: [] })
   const [query, setQuery] = useState('')
   const [device, setDevice] = useState(null)
@@ -34,13 +36,12 @@ export default function QuoteBuilder() {
   const printRef = useRef(null)
   const busy = status.kind === 'saving' || status.kind === 'sending'
 
-  const refreshRecent = useCallback(() => listQuotes().then(setRecent).catch(() => {}), [])
+  const refreshRecent = useCallback(() => onChanged(), [onChanged])
   useEffect(() => {
-    refreshRecent()
     fetchBundle().then((b) => [b.brands, b.devices, b.repairTypes])
       .then(([brands, devices, types]) => setCatalog({ brands: brands || [], devices: devices || [], types: types || [] }))
       .catch(() => setStatus({ kind: 'error', message: 'De toestellenlijst kon niet worden geladen.' }))
-  }, [refreshRecent])
+  }, [])
 
   const index = useMemo(() => {
     const brandName = new Map(catalog.brands.map((b) => [b.id, b.name]))
@@ -121,6 +122,18 @@ export default function QuoteBuilder() {
     setStatus({ kind: 'idle', message: '' })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+  const handled = useRef(null)
+  useEffect(() => {
+    if (!command || handled.current === command.nonce) return
+    handled.current = command.nonce
+    if (command.type === 'open') open(command.id)
+    if (command.type === 'prefill') {
+      setQuote({ ...blank(), customer: { name: command.customer?.name || '', email: command.customer?.email || '', phone: command.customer?.phone || '' }, note: command.note || '' })
+      setDirty(true)
+      setStatus({ kind: 'idle', message: '' })
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [command])
   const reset = () => {
     if (dirty && !window.confirm('Niet-opgeslagen wijzigingen weggooien?')) return
     setQuote(blank())
@@ -277,23 +290,6 @@ export default function QuoteBuilder() {
           </p>
         </div>
 
-        <section className="rounded-xl border bg-white p-5">
-          <h2 className="mb-3 text-lg font-bold">Eerdere offertes</h2>
-          {recent.length === 0 ? <p className="text-sm text-gray-600">Nog geen offertes.</p> : (
-            <ul className="divide-y text-sm">
-              {recent.map((q) => (
-                <li key={q._id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                  <button type="button" onClick={() => open(q._id)} className="text-left font-medium text-primary hover:underline">{q.number}</button>
-                  <span className="min-w-[8rem] flex-1 text-gray-600">{q.customer?.name || '—'}</span>
-                  <span className="font-semibold">{euro(q.total)}</span>
-                  <select aria-label={`Status ${q.number}`} value={q.status} onChange={async (e) => { await setQuoteStatus(q._id, e.target.value); refreshRecent() }} className="rounded-md border border-gray-300 py-1 text-xs">
-                    {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
 
       <aside className="lg:sticky lg:top-4 lg:self-start">

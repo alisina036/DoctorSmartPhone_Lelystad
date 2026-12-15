@@ -6,7 +6,7 @@ const nl = (d) => new Date(d).toLocaleDateString("nl-NL", { day: "numeric", mont
 
 /** Nette HTML-mail voor een offerte. Alle waarden worden ge-escaped. */
 export function buildQuoteEmail(quote) {
-  const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || "").replace(/\/$/, "")
+  const base = (process.env.NEXT_PUBLIC_SITE_URL || process.env.SITE_URL || (isFilled(siteConfig.url) ? siteConfig.url : "")).replace(/\/$/, "")
   const logo = base ? `<img src="${esc(base + siteConfig.logo.srcOnLight)}" alt="${esc(siteConfig.name)}" height="44" style="height:44px;width:auto;display:block;" />` : `<strong style="font-size:20px;">${esc(siteConfig.name)}</strong>`
   const c = siteConfig.colors
   const rows = quote.lines

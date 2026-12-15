@@ -34,7 +34,7 @@ export default function PriceAccordion({ device }) {
               <p className="text-sm text-muted-foreground">
                 Voor de {device.name} maken we graag een prijs op maat. Gratis diagnose is altijd inbegrepen.
               </p>
-              <ContactActions message={`Hallo, ik wil graag een prijs voor een reparatie aan mijn ${device.name}.`} />
+              <ContactActions quote={{ device: device.name }} message={`Hallo, ik wil graag een prijs voor een reparatie aan mijn ${device.name}.`} />
             </div>
           )}
           {hasRows && (
@@ -75,7 +75,7 @@ function PriceValue({ option, repairName, device }) {
   return (
     <span className="inline-flex flex-col items-end gap-1.5">
       <span className="text-xs font-semibold text-muted-foreground">Op aanvraag</span>
-      <ContactActions compact message={`Hallo, ik wil graag een prijs voor ${repairName}${option.name ? ` (${option.name})` : ""} van mijn ${device.name}.`} />
+      <ContactActions compact quote={{ device: device.name, repair: `${repairTitle(repairName)}${option.name ? ` (${option.name})` : ""}` }} message={`Hallo, ik wil graag een prijs voor ${repairName}${option.name ? ` (${option.name})` : ""} van mijn ${device.name}.`} />
     </span>
   )
 }

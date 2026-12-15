@@ -3,11 +3,12 @@
 import connectDB from "@/lib/mongodb"
 import mongoose from "mongoose"
 import { Quote } from "@/lib/models/Quote"
+import { QuoteRequest } from "@/lib/models/QuoteRequest"
 import { hasDatabase } from "@/lib/database"
 import { requireAdmin } from "@/lib/require-admin"
-import { computeTotals, VALID_DAYS } from "@/lib/quote"
+import { computeTotals, VALID_DAYS, QUOTE_STATUSES, REQUEST_STATUSES } from "@/lib/quote"
 import { buildQuoteEmail } from "@/lib/quote-email"
-import { isMailConfigured, sendMail } from "@/lib/mailer"
+import { describeMailError, isMailConfigured, sendMail, shopAddress } from "@/lib/mailer"
 import { siteConfig } from "@/config/siteConfig"
 
 const plain = (doc) => JSON.parse(JSON.stringify(doc))
@@ -68,11 +69,25 @@ export async function saveQuote(input) {
   }
 }
 
-export async function listQuotes() {
+const escapeRegex = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Offertes voor het overzicht: nieuwste eerst, met zoekterm (nummer, naam, e-mail) en statusfilter. */
+export async function listQuotes(filter = {}) {
   await requireAdmin()
   if (!hasDatabase()) return []
   await connectDB()
-  const quotes = await Quote.find().sort({ createdAt: -1 }).limit(30).select("number status customer total createdAt").lean()
+  const where = {}
+  if (QUOTE_STATUSES.includes(filter?.status)) where.status = filter.status
+  const term = String(filter?.q || "").trim().slice(0, 60)
+  if (term) {
+    const rx = new RegExp(escapeRegex(term), "i")
+    where.$or = [{ number: rx }, { "customer.name": rx }, { "customer.email": rx }, { "customer.phone": rx }]
+  }
+  const quotes = await Quote.find(where)
+    .sort({ createdAt: -1 })
+    .limit(150)
+    .select("number status customer total createdAt validUntil sentAt")
+    .lean()
   return plain(quotes)
 }
 
@@ -86,7 +101,7 @@ export async function loadQuote(id) {
 
 export async function setQuoteStatus(id, status) {
   await requireAdmin()
-  if (!["concept", "verzonden", "akkoord", "afgewezen"].includes(status)) return { ok: false, error: "Onbekende status." }
+  if (!QUOTE_STATUSES.includes(status)) return { ok: false, error: "Onbekende status." }
   await connectDB()
   const quote = await Quote.findByIdAndUpdate(id, { $set: { status } }, { new: true }).lean()
   return quote ? { ok: true } : { ok: false, error: "Offerte niet gevonden." }
@@ -94,7 +109,7 @@ export async function setQuoteStatus(id, status) {
 
 export async function emailQuote(id) {
   await requireAdmin()
-  if (!isMailConfigured()) return { ok: false, error: "E-mail is nog niet ingesteld. Print de offerte of sla hem op als PDF." }
+  if (!isMailConfigured()) return { ok: false, error: `${describeMailError(null)} Je kunt de offerte ondertussen printen of opslaan als PDF.` }
   await connectDB()
   const quote = await Quote.findById(id).lean()
   if (!quote) return { ok: false, error: "Sla de offerte eerst op." }
@@ -103,13 +118,41 @@ export async function emailQuote(id) {
     await sendMail({
       to: quote.customer.email,
       replyTo: siteConfig.email,
+      // Kopie naar de winkel, zodat de offerte ook daar in de mailbox staat.
+      bcc: shopAddress() && shopAddress().toLowerCase() !== String(quote.customer.email).toLowerCase() ? shopAddress() : undefined,
       subject: `Offerte ${quote.number} van ${siteConfig.name}`,
       html: buildQuoteEmail(quote),
     })
     await Quote.updateOne({ _id: id }, { $set: { status: "verzonden", sentAt: new Date() } })
     return { ok: true }
   } catch (error) {
-    console.error("Offerte mailen mislukt:", error?.message)
-    return { ok: false, error: "Versturen is mislukt. Controleer de mailinstellingen of print de offerte." }
+    console.error("Offerte mailen mislukt:", error?.code || "", error?.responseCode || "", error?.message)
+    return { ok: false, error: describeMailError(error) }
   }
+}
+
+/** Aantal nieuwe aanvragen, voor het getal op het tabblad. */
+export async function countNewRequests() {
+  await requireAdmin()
+  if (!hasDatabase()) return 0
+  await connectDB()
+  return QuoteRequest.countDocuments({ status: "nieuw" })
+}
+
+/** Offerte-aanvragen van klanten: nieuwste eerst; standaard zonder afgehandelde. */
+export async function listQuoteRequests({ includeDone = false } = {}) {
+  await requireAdmin()
+  if (!hasDatabase()) return []
+  await connectDB()
+  const where = includeDone ? {} : { status: { $ne: "afgehandeld" } }
+  const items = await QuoteRequest.find(where).sort({ createdAt: -1 }).limit(100).select("-ipHash").lean()
+  return plain(items)
+}
+
+export async function setQuoteRequestStatus(id, status) {
+  await requireAdmin()
+  if (!REQUEST_STATUSES.includes(status)) return { ok: false, error: "Onbekende status." }
+  await connectDB()
+  const item = await QuoteRequest.findByIdAndUpdate(id, { $set: { status } }, { new: true }).lean()
+  return item ? { ok: true } : { ok: false, error: "Aanvraag niet gevonden." }
 }
