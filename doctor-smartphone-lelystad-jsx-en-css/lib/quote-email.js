@@ -34,6 +34,7 @@ export function buildQuoteEmail(quote) {
           <tr><td style="padding:12px 10px;text-align:right;font-weight:700;">Totaal (incl. BTW)</td><td style="padding:12px 10px;text-align:right;font-weight:700;color:${c.primary};font-size:18px;">${euro(quote.total)}</td></tr>
         </table>
         <div style="margin-top:16px;padding:12px 14px;background:#FBF6E8;border-radius:10px;font-size:13px;"><strong>Garantie:</strong> ${esc(warrantySummary)}.</div>
+        ${base ? `<p style="margin:12px 0 0;font-size:12px;color:#6b7280;">Onze <a href="${esc(base)}/voorwaarden" style="color:#6b7280;">voorwaarden en garantie</a> zijn van toepassing.</p>` : ""}
         ${quote.note ? `<p style="margin:16px 0 0;font-size:14px;white-space:pre-line;">${esc(quote.note)}</p>` : ""}
         <p style="margin:20px 0 0;font-size:14px;">Akkoord? Antwoord op deze e-mail of bel ons${isFilled(siteConfig.phone.display) ? ` op ${esc(siteConfig.phone.display)}` : ""}.</p>
       </div>

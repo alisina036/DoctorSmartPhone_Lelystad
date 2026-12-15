@@ -1,4 +1,4 @@
-import { siteConfig, fullAddress, warrantySummary, isFilled, hasAddress } from "@/config/siteConfig"
+import { siteConfig, fullAddress, warrantySummary, isFilled, hasAddress, siteDomain } from "@/config/siteConfig"
 import { euro, lineWarranty } from "@/lib/quote"
 
 const date = (d) => (d ? new Date(d).toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" }) : "")
@@ -82,6 +82,7 @@ export default function QuoteDocument({ quote }) {
       <section className="mt-6 rounded-lg border border-[#EBD9A8] bg-[#FBF6E8] p-4">
         <p className="font-semibold">Garantie</p>
         <p>{warrantySummary}. Op diensten zoals waterschade en software geldt geen garantietermijn.</p>
+        {siteDomain && <p>Voorwaarden en garantie: {siteDomain}/voorwaarden</p>}
       </section>
 
       {quote.note && <p className="mt-4 whitespace-pre-line">{quote.note}</p>}
