@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
+import { redirectTo } from "@/lib/redirect"
 import nodemailer from "nodemailer"
 import {
   createAdminSessionToken,
@@ -111,9 +112,9 @@ export async function POST(request) {
 
   const user = validateAdminCredentials(email, password)
   // 303: de browser volgt met een GET.
-  if (!user) return NextResponse.redirect(new URL("/admin?error=1", request.url), 303)
+  if (!user) return redirectTo("/admin?error=1")
 
-  const res = NextResponse.redirect(new URL(safeRedirect, request.url), 303)
+  const res = redirectTo(safeRedirect)
   setSessionCookie(res, user)
   try {
     await sendLoginNotification(request, email)

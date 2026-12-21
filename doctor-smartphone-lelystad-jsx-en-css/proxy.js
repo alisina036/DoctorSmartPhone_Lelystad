@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { publicOrigin } from "@/lib/redirect"
 import { getAdminSessionCookieName, verifyAdminSessionToken } from "@/lib/admin-session"
 
 // Wat bezoekers zonder inloggen mogen. Al het andere onder /api vereist een admin-sessie.
@@ -23,7 +24,7 @@ export function proxy(request) {
 
   // /admin zelf toont het inlogformulier; alle onderliggende pagina's sturen daarheen.
   if (pathname === "/admin") return NextResponse.next()
-  return NextResponse.redirect(new URL("/admin", request.url))
+  return NextResponse.redirect(new URL("/admin", publicOrigin(request)), 307)
 }
 
 export const config = {

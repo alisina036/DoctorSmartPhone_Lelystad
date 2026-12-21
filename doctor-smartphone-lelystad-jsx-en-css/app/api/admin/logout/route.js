@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server"
+import { redirectTo } from "@/lib/redirect"
 import { getAdminSessionCookieName, getAdminHintCookieName } from "@/lib/admin-session"
 
 export async function GET(request) {
@@ -6,7 +6,7 @@ export async function GET(request) {
   const redirect = url.searchParams.get("redirect") || "/admin"
   const safeRedirect = typeof redirect === "string" && (redirect === "/admin" || redirect.startsWith("/admin/")) ? redirect : "/admin"
 
-  const res = NextResponse.redirect(new URL(safeRedirect, request.url))
+  const res = redirectTo(safeRedirect, 302)
   res.cookies.set(getAdminSessionCookieName(), "", {
     httpOnly: true,
     sameSite: "lax",
