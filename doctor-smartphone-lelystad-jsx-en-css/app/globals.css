@@ -289,3 +289,28 @@
   --color-gray-400: oklch(0.71 0 0);
   --color-gray-700: oklch(0.37 0 0);
 }
+
+/* Skeleton-loaders en onthulling bij scrollen (zie components/skeletons.jsx en components/reveal.jsx). */
+.skeleton {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--muted) 86%, var(--foreground)) 0%, color-mix(in oklab, var(--muted) 96%, var(--foreground)) 50%, color-mix(in oklab, var(--muted) 86%, var(--foreground)) 100%);
+  background-size: 220% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 120% 0 }
+  to { background-position: -120% 0 }
+}
+.reveal-item {
+  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.reveal-item[data-reveal-hidden="true"],
+[data-reveal-hidden="true"] > .reveal-item {
+  opacity: 0;
+  transform: translateY(14px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none }
+  .reveal-item { transition: none }
+  .reveal-item[data-reveal-hidden="true"],
+  [data-reveal-hidden="true"] > .reveal-item { opacity: 1; transform: none }
+}

@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Reveal, RevealWaves } from "@/components/reveal"
 import { Clock, Shield, Wrench, Star } from "lucide-react"
 // import Wizard from "@/components/ui/wizard"
 import DeviceSelector from "@/components/ui/device-selector"
@@ -87,6 +88,7 @@ export default function HomePage() {
       </div>
 
       {/* About Us Section */}
+      <Reveal>
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
@@ -156,6 +158,7 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
       {/* Features Section */}
       <section className="py-16">
@@ -165,7 +168,7 @@ export default function HomePage() {
             <p className="text-xl text-muted-foreground">Kwaliteit en service staan bij ons voorop</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8">
+          <RevealWaves className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-8" size={3}>
             {features.map((feature) => {
               const Icon = feature.icon
               return (
@@ -178,11 +181,12 @@ export default function HomePage() {
                 </div>
               )
             })}
-          </div>
+          </RevealWaves>
         </div>
       </section>
 
       {/* CTA Section */}
+      <Reveal>
       <section className="py-16">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-6">Klaar om Uw Apparaat te Laten Repareren?</h2>
@@ -197,6 +201,8 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
-    </div>
+      </Reveal>
+
+      </div>
   )
 }

@@ -14,7 +14,7 @@ export default function BrandLogo({ brand, className = "h-10 w-24" }) {
   return (
     <span aria-hidden="true" className={`flex shrink-0 items-center justify-center overflow-hidden ${className}`}>
       {brand.imageUrl ? (
-        <img src={brand.imageUrl} alt="" className="max-h-full max-w-full object-contain" />
+        <img src={brand.imageUrl} alt="" loading="lazy" decoding="async" className="max-h-full max-w-full object-contain" />
       ) : (
         <span className="font-bold text-primary">{brand.name?.substring(0, 1)}</span>
       )}

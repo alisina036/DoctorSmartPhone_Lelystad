@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useMemo } from "react"
+import { SelectorSkeleton } from "@/components/skeletons"
 import { Search, ChevronRight, Smartphone, Tablet, Laptop, Wrench, ArrowLeft, Trash2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
@@ -233,9 +234,7 @@ export default function DeviceSelector({ initialBrandId }) {
     />
   )
 
-  if (isLoading) {
-    return <div className="py-20 text-center text-gray-500">Laden...</div>
-  }
+  if (isLoading) return <SelectorSkeleton />
 
   return (
     <section className="py-12 bg-white border-y border-gray-100">
@@ -500,7 +499,7 @@ function RepairCard({ repair, deviceName, iconUrl, selectedQuality, onSelectQual
     <Card className="p-4 rounded-xl flex flex-col gap-3 hover:shadow-md transition-shadow">
       <div className="flex items-start gap-3 min-w-0">
         <div className="w-10 h-10 bg-gray-50 dark:bg-[#fff] rounded-lg flex items-center justify-center overflow-hidden shrink-0">
-          {repairIcon(iconUrl) ? <img src={repairIcon(iconUrl)} alt="" className="w-full h-full object-contain" /> : <Wrench className="w-4 h-4 text-primary" />}
+          {repairIcon(iconUrl) ? <img src={repairIcon(iconUrl)} alt="" loading="lazy" decoding="async" className="w-full h-full object-contain" /> : <Wrench className="w-4 h-4 text-primary" />}
         </div>
         <div className="min-w-0">
           <h4 className="font-semibold leading-tight text-sm">{repairTitle(repair.name)}</h4>

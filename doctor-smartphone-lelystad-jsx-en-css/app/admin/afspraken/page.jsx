@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic"
 
 import connectDB from "@/lib/mongodb"
-import { Appointment } from "@/lib/models/Appointment"
+import { Appointment, ensureAppointmentIndexes } from "@/lib/models/Appointment"
 import AppointmentsAdminPage from "@/components/admin/appointments-admin-page"
 import { hasDatabase } from '@/lib/database'
 import { requireAdmin } from "@/lib/require-admin"
@@ -17,12 +17,8 @@ export default async function AdminAppointmentsPage() {
 
   await connectDB()
 
-  // Ensure indexes exist (best-effort)
-  try {
-    await Appointment.createIndexes()
-  } catch {
-    // ignore
-  }
+  // Indexen worden één keer per serverproces gecontroleerd, niet bij elke paginaweergave.
+  await ensureAppointmentIndexes()
 
   const appointments = await Appointment.find({}).sort({ createdAt: -1 }).lean()
   const initialAppointments = JSON.parse(JSON.stringify(appointments))

@@ -19,8 +19,8 @@ export const metadata: Metadata = {
   },
   description: 'Professionele reparatie van telefoons, tablets en laptops in Lelystad. Snel, betrouwbaar en betaalbaar.',
   icons: {
-    icon: '/icon-doc.svg',
-    shortcut: '/icon-doc.svg',
+    icon: '/favicon-32.png',
+    shortcut: '/favicon-32.png',
     apple: '/apple-icon.png',
   },
 }

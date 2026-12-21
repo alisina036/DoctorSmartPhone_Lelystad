@@ -1,3 +1,5 @@
+import { AdminSkeleton } from "@/components/skeletons"
+
 export default function Loading() {
-  return null
+  return <AdminSkeleton />
 }

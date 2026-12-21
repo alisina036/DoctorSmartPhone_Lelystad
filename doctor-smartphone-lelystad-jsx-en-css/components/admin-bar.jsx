@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { NotificationSkeleton } from "@/components/skeletons"
 import { Bell, CalendarDays, CheckCheck, FileText, LayoutDashboard, PackageX } from "lucide-react"
 
 const READ_KEY = "admin-notifications-read"
@@ -43,6 +44,7 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
   const [read, setRead] = useState(() => new Set())
   const [open, setOpen] = useState(false)
   const [error, setError] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [ringKey, setRingKey] = useState(0)
   const box = useRef(null)
   const lastUnread = useRef(0)
@@ -57,6 +59,8 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
       setError(false)
     } catch {
       setError(true)
+    } finally {
+      setLoaded(true)
     }
   }, [onUnauthorized])
 
@@ -196,7 +200,8 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
 
               <div className="max-h-[min(24rem,60vh)] overflow-y-auto overscroll-contain">
                 {error && <p className="px-4 py-6 text-center text-sm text-red-600">Meldingen konden niet worden geladen.</p>}
-                {!error && items.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">Geen meldingen. Alles is bijgewerkt.</p>}
+                {!error && !loaded && <NotificationSkeleton />}
+                {!error && loaded && items.length === 0 && <p className="px-4 py-8 text-center text-sm text-muted-foreground">Geen meldingen. Alles is bijgewerkt.</p>}
                 <ul>
                   {items.map((item) => {
                     const { label, icon: Icon } = TYPES[item.type] || TYPES.afspraak

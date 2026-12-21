@@ -41,6 +41,7 @@ export default async function AdminPage({ searchParams }) {
   let repairCount = 0
   let repairTypes = []
   let dbError = false
+  let pricedCounts = null
 
   if (isAuthenticated && !hasDatabase()) {
     brands = mockBrands
@@ -51,7 +52,14 @@ export default async function AdminPage({ searchParams }) {
   } else if (isAuthenticated) {
     try {
       await connectDB()
-      // Tegelijk ophalen scheelt drie keer heen en weer naar de database.
+      // Tegelijk ophalen scheelt drie keer heen en weer naar de database; de prijstelling start meteen mee.
+      pricedCounts = (params?.tab || 'merken') === 'toestellen'
+        ? Repair.aggregate([
+          { $match: { $or: [{ price: { $gt: 0 } }, { onRequest: true }, { 'qualities.price': { $gt: 0 } }, { 'screenQualities.price': { $gt: 0 } }] } },
+          { $match: { name: { $ne: 'Onderzoek' } } },
+          { $group: { _id: '$deviceId', n: { $sum: 1 } } },
+          ]).catch(() => null)
+        : null
       ;[brands, devices, repairCount, repairTypes] = await Promise.all([
         Brand.find().lean(),
         Device.find().select('id name brandId type imageUrl order typeOrder').lean(),
@@ -76,13 +84,9 @@ export default async function AdminPage({ searchParams }) {
 
   // Per toestel het aantal reparaties met een prijs, voor de badge "12/29" in het toestellenoverzicht.
   let pricedByDevice = {}
-  if (isAuthenticated && hasDatabase() && !dbError && activeTab === 'toestellen') {
+  if (isAuthenticated && hasDatabase() && !dbError && activeTab === 'toestellen' && pricedCounts) {
     try {
-      const counts = await Repair.aggregate([
-        { $match: { $or: [{ price: { $gt: 0 } }, { onRequest: true }, { 'qualities.price': { $gt: 0 } }, { 'screenQualities.price': { $gt: 0 } }] } },
-        { $match: { name: { $ne: 'Onderzoek' } } },
-        { $group: { _id: '$deviceId', n: { $sum: 1 } } },
-      ])
+      const counts = (await pricedCounts) || []
       pricedByDevice = Object.fromEntries(counts.map((c) => [c._id, c.n]))
     } catch (error) {
       console.error('Telling ingevulde prijzen mislukt:', error)

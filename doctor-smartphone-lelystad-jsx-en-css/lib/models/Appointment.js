@@ -24,6 +24,9 @@ const AppointmentSchema = new mongoose.Schema(
   { timestamps: true }
 )
 
+// Meldingen en overzicht: zonder verwijderde afspraken, nieuwste eerst.
+AppointmentSchema.index({ deletedAt: 1, createdAt: -1 })
+
 // TTL indexes (MongoDB will remove documents once the date is reached)
 AppointmentSchema.index({ deleteAfter: 1 }, { expireAfterSeconds: 0 })
 AppointmentSchema.index({ expireAfter: 1 }, { expireAfterSeconds: 0 })
