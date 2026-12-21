@@ -19,6 +19,12 @@ export function getAdminSessionCookieName() {
   return COOKIE_NAME
 }
 
+// Een onschuldige aanwijzing (geen sessie) dat deze browser is ingelogd, zodat de publieke navbar zonder extra
+// aanvraag weet of hij de admin-knop moet tonen. De echte controle blijft de httpOnly-sessiecookie.
+export function getAdminHintCookieName() {
+  return "admin_hint"
+}
+
 export function getAdminSessionMaxAgeSeconds() {
   return MAX_AGE_SECONDS
 }

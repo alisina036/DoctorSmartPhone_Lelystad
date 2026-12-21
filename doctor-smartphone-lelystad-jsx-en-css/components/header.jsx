@@ -6,7 +6,13 @@ import Link from "next/link"
 import ThemeToggle from "@/components/theme-toggle"
 import Image from "next/image"
 import { useState, useEffect } from "react"
-import { Menu, X, Star } from "lucide-react"
+import dynamic from "next/dynamic"
+import { Menu, X, Star, LayoutDashboard } from "lucide-react"
+
+// Alleen voor ingelogde beheerders geladen: bezoekers downloaden deze code niet.
+const AdminBar = dynamic(() => import("@/components/admin-bar"), { ssr: false })
+
+const hasAdminHint = () => document.cookie.split("; ").some((c) => c === "admin_hint=1")
 
 const LINKS_BEFORE = [["/", "Home"], ["/over-ons", "Over ons"]]
 const LINKS_AFTER = [["/vitrine", "Vitrine"], ["/contact", "Contact"]]
@@ -14,11 +20,13 @@ const LINKS_AFTER = [["/vitrine", "Vitrine"], ["/contact", "Contact"]]
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [animateButton, setAnimateButton] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   const repairMenu = useRepairMenu()
 
   useEffect(() => {
     setAnimateButton(true)
+    setIsAdmin(hasAdminHint())
   }, [])
 
   const close = () => setMobileMenuOpen(false)
@@ -63,6 +71,7 @@ export default function Header() {
                 <Image src="/logos/google.svg" alt="Google" width={18} height={18} />
               </div>
             )}
+            {isAdmin && <AdminBar onUnauthorized={() => setIsAdmin(false)} />}
             <ThemeToggle />
             <Link href="/contact" className={`header-cta-button ${animateButton ? "animate-pulse-once" : ""}`}>
               Afspraak Maken
@@ -85,6 +94,12 @@ export default function Header() {
               {navLinks(LINKS_BEFORE, "mobile-header-link")}
               <MobileRepairMenu menu={repairMenu} onNavigate={close} />
               {navLinks(LINKS_AFTER, "mobile-header-link")}
+              {isAdmin && (
+                <Link href="/admin" className="mobile-header-link inline-flex items-center gap-2" onClick={close}>
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  Admin dashboard
+                </Link>
+              )}
               <Link href="/contact" className="mobile-header-cta-button md:hidden" onClick={close}>
                 Afspraak Maken
               </Link>

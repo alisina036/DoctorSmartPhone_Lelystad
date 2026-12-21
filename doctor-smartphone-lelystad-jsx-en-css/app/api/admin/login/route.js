@@ -3,7 +3,7 @@ import { cookies } from "next/headers"
 import nodemailer from "nodemailer"
 import {
   createAdminSessionToken,
-  getAdminSessionCookieName,
+  getAdminSessionCookieName, getAdminHintCookieName,
   getAdminSessionMaxAgeSeconds,
   validateAdminCredentials,
 } from "@/lib/admin-session"
@@ -88,6 +88,13 @@ async function sendLoginNotification(request, email) {
 function setSessionCookie(res, user) {
   res.cookies.set(getAdminSessionCookieName(), createAdminSessionToken(user), {
     httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: getAdminSessionMaxAgeSeconds(),
+  })
+  res.cookies.set(getAdminHintCookieName(), "1", {
+    httpOnly: false,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",

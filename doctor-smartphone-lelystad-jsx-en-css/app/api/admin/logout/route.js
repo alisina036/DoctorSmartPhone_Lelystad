@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { getAdminSessionCookieName } from "@/lib/admin-session"
+import { getAdminSessionCookieName, getAdminHintCookieName } from "@/lib/admin-session"
 
 export async function GET(request) {
   const url = new URL(request.url)
@@ -14,5 +14,6 @@ export async function GET(request) {
     path: "/",
     maxAge: 0,
   })
+  res.cookies.set(getAdminHintCookieName(), "", { sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 0 })
   return res
 }
