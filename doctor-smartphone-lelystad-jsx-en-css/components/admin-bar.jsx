@@ -36,7 +36,7 @@ const when = (value) => {
  * dus bezoekers downloaden deze code niet en doen geen extra aanvragen. Meldingen komen uit /api/admin/notifications.
  * Welke meldingen gelezen zijn, onthoudt deze browser zelf (localStorage).
  */
-export default function AdminBar({ onUnauthorized }) {
+export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
   const router = useRouter()
   const reduce = useReducedMotion()
   const [items, setItems] = useState([])
@@ -130,7 +130,7 @@ export default function AdminBar({ onUnauthorized }) {
         href="/admin"
         aria-label="Naar het admin dashboard"
         title="Admin dashboard"
-        className="hidden h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary sm:inline-flex"
+        className={`${showDashboardLink ? "hidden sm:inline-flex" : "hidden"} h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground transition-colors hover:border-primary hover:text-primary`}
       >
         <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
         Admin

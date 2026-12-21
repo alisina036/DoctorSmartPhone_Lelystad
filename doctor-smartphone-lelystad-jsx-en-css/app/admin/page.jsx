@@ -546,7 +546,7 @@ export default async function AdminPage({ searchParams }) {
                   <h3 className="font-bold mb-4 flex items-center gap-2">
                     <Plus className="w-4 h-4" /> Nieuw Reparatie Type Toevoegen
                   </h3>
-                  <form action={addRepairType} className="flex gap-4 items-end">
+                  <form action={addRepairType} className="flex flex-col gap-4 sm:flex-row sm:items-end">
                     <div className="flex-1">
                       <label className="block text-sm font-medium mb-1">Naam</label>
                       <Input type="text" name="name" required placeholder="Bijv. Achterkant vervangen" />
@@ -563,12 +563,12 @@ export default async function AdminPage({ searchParams }) {
                       <label className="block text-sm font-medium mb-1">Garantie tekst (optioneel)</label>
                       <Input type="text" name="warrantyText" placeholder="Bijv. 3 maanden garantie op reparatie" />
                     </div>
-                    <Button type="submit" className="bg-primary hover:bg-primary-dark text-white">Toevoegen aan Alle Toestellen</Button>
+                    <Button type="submit" className="h-auto w-full whitespace-normal bg-primary py-2 text-white hover:bg-primary-dark sm:w-auto">Toevoegen aan Alle Toestellen</Button>
                   </form>
                   <div className="mt-4">
-                    <form action={syncRepairsToAllDevices} className="inline-flex items-center gap-2">
+                    <form action={syncRepairsToAllDevices} className="flex items-center gap-2">
                       <input type="hidden" name="redirectTo" value={`/admin?tab=reparaties`} />
-                      <Button type="submit" className="bg-emerald-600 hover:bg-emerald-700 text-white">Synchroniseer reparaties met alle toestellen</Button>
+                      <Button type="submit" className="h-auto w-full whitespace-normal bg-emerald-600 py-2 text-white hover:bg-emerald-700 sm:w-auto">Synchroniseer reparaties met alle toestellen</Button>
                     </form>
                   </div>
                 </div>
@@ -600,6 +600,7 @@ export default async function AdminPage({ searchParams }) {
                     </div>
                   </div>
 
+                <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b">
@@ -662,6 +663,7 @@ export default async function AdminPage({ searchParams }) {
                     ))}
                   </tbody>
                 </table>
+                </div>
                 
                 {repairTypes.length === 0 && (
                   <div className="text-center py-8 text-gray-500">
