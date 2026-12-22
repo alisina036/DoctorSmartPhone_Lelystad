@@ -81,10 +81,25 @@ const sections = [
     ],
   },
   {
-    title: "Ophalen",
+    title: "Retourneren, ruilen en winkeltegoed",
+    body: () => (
+      <>
+        <p>Heeft u een product bij ons gekocht en wilt u het toch niet houden? Wij nemen geen retouren aan met geld terug. U kunt wel kiezen uit:</p>
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li><strong>Ruilen:</strong> voor een ander artikel van dezelfde waarde of hoger. Bij een duurder artikel betaalt u het verschil bij.</li>
+          <li><strong>Winkeltegoed:</strong> ter waarde van het aankoopbedrag. Dit tegoed kunt u alleen bij onze eigen winkel besteden.</li>
+        </ul>
+        <p>Uw wettelijke rechten, bijvoorbeeld bij een defect product of een aankoop op afstand, blijven gewoon gelden.</p>
+      </>
+    ),
+  },
+  {
+    title: "Niet-opgehaalde reparaties en apparatuur",
     list: [
       "We e-mailen of bellen u zodra uw toestel klaarligt. Betaling gebeurt bij het ophalen.",
-      "Haal uw toestel binnen 30 dagen na onze melding op. Daarna nemen we eerst contact met u op over het vervolg. We verkopen of vernietigen nooit een toestel zonder schriftelijke aanmaning.",
+      "Haal uw telefoon, tablet of ander apparaat na de reparatie of diagnose uiterlijk binnen 3 maanden na ons bericht op.",
+      "Is het apparaat na 3 maanden niet opgehaald, dan mogen wij het innemen en verkopen of verwerken, om de gemaakte reparatie-, onderdelen- en opslagkosten te dekken.",
+      "Voordat we dat doen, sturen we u een schriftelijke herinnering.",
     ],
   },
   {
