@@ -3,6 +3,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { gsap } from 'gsap';
 import { GoArrowUpRight } from 'react-icons/go';
 import { LogOut } from 'lucide-react';
+import { useModules } from '@/components/use-modules';
 import './AdminCardNav.css';
 
 const AdminCardNav = () => {
@@ -15,8 +16,10 @@ const AdminCardNav = () => {
   const navRef = useRef(null);
   const cardsRef = useRef([]);
   const tlRef = useRef(null);
+  const { ready, enabled, isSuper } = useModules();
+  const voorraadOn = enabled('voorraad');
 
-  const navItems = [
+  const allNavItems = [
     {
       label: 'Beheer',
       bgColor: 'var(--primary)',
@@ -51,6 +54,24 @@ const AdminCardNav = () => {
       ]
     }
   ];
+
+  // Uitgeschakelde modules (zie /admin/beheer) verdwijnen uit het menu; kaarten zonder links ook.
+  const LINK_MODULE = {
+    '/admin/kassa': 'kassa',
+    '/admin/offerte': 'offerte',
+    '/admin/werkplaats': 'werkplaats',
+    '/admin/voorraad': 'voorraad',
+    '/admin/alerts': 'voorraad',
+    '/admin/afspraken': 'afspraken'
+  };
+  const navItems = allNavItems
+    .map((card) => ({
+      ...card,
+      links: [...card.links, ...(isSuper && card.label === 'Admin' ? [{ label: 'Modules', href: '/admin/beheer' }] : [])].filter(
+        (lnk) => !LINK_MODULE[lnk.href] || enabled(LINK_MODULE[lnk.href])
+      )
+    }))
+    .filter((card) => card.links.length > 0);
 
   const calculateHeight = () => {
     const navEl = navRef.current;
@@ -150,6 +171,10 @@ const AdminCardNav = () => {
   }, []);
 
   useEffect(() => {
+    if (!ready || !voorraadOn) {
+      setAlertCount(0);
+      return undefined; // voorraad uit: geen polling
+    }
     let isActive = true;
 
     const loadAlertsCount = async () => {
@@ -171,7 +196,7 @@ const AdminCardNav = () => {
       isActive = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [ready, voorraadOn]);
 
   const toggleMenu = () => {
     const tl = tlRef.current;

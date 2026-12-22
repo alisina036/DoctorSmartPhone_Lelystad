@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
+import { useModules } from "@/components/use-modules"
 import { NotificationSkeleton } from "@/components/skeletons"
 import { Bell, CalendarDays, CheckCheck, FileText, LayoutDashboard, PackageX } from "lucide-react"
 
@@ -39,6 +40,8 @@ const when = (value) => {
  */
 export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
   const router = useRouter()
+  const { ready, enabled } = useModules()
+  const bellOn = enabled("notificaties")
   const reduce = useReducedMotion()
   const [items, setItems] = useState([])
   const [read, setRead] = useState(() => new Set())
@@ -53,6 +56,7 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
     try {
       const res = await fetch("/api/admin/notifications", { cache: "no-store" })
       if (res.status === 401) return onUnauthorized?.()
+      if (res.status === 403) return setItems([]) // module uitgeschakeld
       if (!res.ok) throw new Error("fout")
       const data = await res.json()
       setItems(data.items || [])
@@ -66,6 +70,7 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
 
   useEffect(() => {
     setRead(readStored())
+    if (!ready || !bellOn) return // uitgeschakeld: geen aanvragen en geen polling
     load()
     const timer = setInterval(() => document.visibilityState === "visible" && load(), POLL_MS)
     const refresh = () => document.visibilityState === "visible" && load()
@@ -76,7 +81,7 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
       document.removeEventListener("visibilitychange", refresh)
       window.removeEventListener("focus", refresh)
     }
-  }, [load])
+  }, [load, ready, bellOn])
 
   // Gelezen-lijst opschonen tot wat nog bestaat, zodat hij niet blijft groeien.
   useEffect(() => {
@@ -140,6 +145,7 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
         Admin
       </Link>
 
+      {bellOn && (
       <div className="relative">
         <button
           type="button"
@@ -236,6 +242,7 @@ export default function AdminBar({ onUnauthorized, showDashboardLink = true }) {
           )}
         </AnimatePresence>
       </div>
+      )}
     </div>
   )
 }

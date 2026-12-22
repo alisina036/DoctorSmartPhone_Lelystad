@@ -6,6 +6,7 @@ import { Appointment } from "@/lib/models/Appointment"
 import { QuoteRequest } from "@/lib/models/QuoteRequest"
 import { StockAlert } from "@/lib/models/Inventory"
 import { hasDatabase } from "@/lib/database"
+import { getModuleFlags } from "@/lib/modules"
 import { getAdminSessionCookieName, verifyAdminSessionToken } from "@/lib/admin-session"
 
 const DAYS = 30
@@ -29,14 +30,15 @@ export async function GET(request) {
   try {
     await connectDB()
     const since = new Date(Date.now() - DAYS * 86400000)
+    const flags = await getModuleFlags() // uitgeschakelde modules: geen query
     const [appointments, requests, alerts] = await Promise.all([
-      Appointment.find({ deletedAt: null, createdAt: { $gte: since } })
+      flags.afspraken === false ? [] : Appointment.find({ deletedAt: null, createdAt: { $gte: since } })
         .sort({ createdAt: -1 })
         .limit(PER_SOURCE)
         .select("naam apparaat appointmentDate createdAt")
         .lean(),
-      QuoteRequest.find({ status: "nieuw" }).sort({ createdAt: -1 }).limit(PER_SOURCE).select("name device repair createdAt").lean(),
-      StockAlert.find({ isResolved: false }).sort({ createdAt: -1 }).limit(PER_SOURCE).populate({ path: "productId", select: "name" }).lean(),
+      flags.offerte === false ? [] : QuoteRequest.find({ status: "nieuw" }).sort({ createdAt: -1 }).limit(PER_SOURCE).select("name device repair createdAt").lean(),
+      flags.voorraad === false ? [] : StockAlert.find({ isResolved: false }).sort({ createdAt: -1 }).limit(PER_SOURCE).populate({ path: "productId", select: "name" }).lean(),
     ])
 
     const items = [
