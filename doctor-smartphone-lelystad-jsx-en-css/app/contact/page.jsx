@@ -1,9 +1,12 @@
 "use client"
 
+import OpenStatus from '@/components/site/open-status'
+import SendButton from '@/components/site/send-button'
+import SentToast from '@/components/site/sent-toast'
 import { siteConfig, telHref, whatsappHref, mailHref, filledOpeningHours } from "@/config/siteConfig"
 import { useEffect, useState } from "react"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from '@/components/ui/select'
-import { Phone, Mail, MapPin, Clock, Send, CheckCircle, Calendar as CalendarIcon } from "lucide-react"
+import { Phone, Mail, MapPin, Clock, CheckCircle, Calendar as CalendarIcon } from "lucide-react"
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
@@ -28,6 +31,7 @@ export default function ContactPage() {
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitWarning, setSubmitWarning] = useState(null)
+  const [showToast, setShowToast] = useState(false)
 
   const handleChange = (e) => {
     setFormData({
@@ -36,15 +40,15 @@ export default function ContactPage() {
     })
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+  // Gooit een fout als het niet gelukt is, zodat de verstuurknop dat kan tonen.
+  const sendRequest = async () => {
     if (!formData.apparaat) {
       toast({
         variant: 'destructive',
         title: 'Apparaat ontbreekt',
         description: 'Kies een apparaat type.'
       })
-      return
+      throw new Error('niet verstuurd')
     }
     if (!appointmentDate) {
       toast({
@@ -52,7 +56,7 @@ export default function ContactPage() {
         title: 'Datum ontbreekt',
         description: 'Kies een datum voor de afspraak.'
       })
-      return
+      throw new Error('niet verstuurd')
     }
 
     // Client-side date rules (server checks too): at least tomorrow, max 1 month ahead
@@ -67,7 +71,7 @@ export default function ContactPage() {
         title: 'Datum te vroeg',
         description: 'Kies een datum met minimaal 1 dag ertussen.'
       })
-      return
+      throw new Error('niet verstuurd')
     }
     if (isAfter(selected, max)) {
       toast({
@@ -75,7 +79,7 @@ export default function ContactPage() {
         title: 'Datum te ver',
         description: 'Kies een datum maximaal 1 maand vooruit.'
       })
-      return
+      throw new Error('niet verstuurd')
     }
 
     setSubmitWarning(null)
@@ -99,7 +103,7 @@ export default function ContactPage() {
           title: 'Versturen mislukt',
           description: (data?.error || 'Er ging iets mis bij het versturen. Probeer opnieuw.') + extra
         })
-        return
+        throw new Error('niet verstuurd')
       }
 
       // If SMTP isn't configured (or sending fails), show a clear warning.
@@ -113,12 +117,21 @@ export default function ContactPage() {
         if (data.demo) setSubmitWarning(msg)
       }
 
-      setIsSubmitted(true)
+    } catch (error) {
+      if (error.message !== 'niet verstuurd') {
+        toast({ variant: 'destructive', title: 'Versturen mislukt', description: 'Geen verbinding. Probeer het opnieuw of bel ons.' })
+      }
+      throw error
     } finally {
       setIsSubmitting(false)
     }
 
-    // Keep success/warning visible; no auto-reset.
+  }
+
+  // Pas na de animatie van de knop wisselt het formulier voor de bevestiging.
+  const onSent = () => {
+    setIsSubmitted(true)
+    setShowToast(true)
   }
 
   const [calendarLimits, setCalendarLimits] = useState(null)
@@ -200,6 +213,7 @@ export default function ContactPage() {
                 <Clock className="w-6 h-6 text-primary" />
               </div>
               <h3 className="font-bold mb-2">Openingstijden</h3>
+              <OpenStatus className="mb-2 text-sm" />
               <p className="text-muted-foreground text-sm">
                 {filledOpeningHours.map(({ day, hours }) => (
                   <span key={day} className="block">{day}: {hours}</span>
@@ -231,20 +245,20 @@ export default function ContactPage() {
                 ) : null}
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
+              <form onSubmit={(e) => e.preventDefault()} className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm font-medium mb-2">
                       Naam <span className="text-red-500">*</span>
                     </label>
-                    <Input type="text" name="naam" value={formData.naam} onChange={handleChange} required placeholder="Uw naam" />
+                    <Input className="h-12 text-base" type="text" name="naam" value={formData.naam} onChange={handleChange} required placeholder="Uw naam" />
                   </div>
 
                   <div>
                     <label className="block text-sm font-medium mb-2">
                       Email <span className="text-red-500">*</span>
                     </label>
-                    <Input type="email" name="email" value={formData.email} onChange={handleChange} required placeholder="uw@email.nl" />
+                    <Input className="h-12 text-base" type="email" name="email" value={formData.email} onChange={handleChange} required placeholder="uw@email.nl" />
                   </div>
                 </div>
 
@@ -253,7 +267,7 @@ export default function ContactPage() {
                     <label className="block text-sm font-medium mb-2">
                       Telefoon <span className="text-red-500">*</span>
                     </label>
-                    <Input type="tel" name="telefoon" value={formData.telefoon} onChange={handleChange} required placeholder="Bijv. 06 12345678" />
+                    <Input className="h-12 text-base" type="tel" name="telefoon" value={formData.telefoon} onChange={handleChange} required placeholder="Bijv. 06 12345678" />
                   </div>
 
                   <div>
@@ -269,7 +283,7 @@ export default function ContactPage() {
 
                 <div>
                   <label className="block text-sm font-medium mb-2">Merk en Model</label>
-                  <Input type="text" name="probleem" value={formData.probleem} onChange={handleChange} placeholder="Bijv. iPhone 15 Pro, Samsung Galaxy S24" />
+                  <Input className="h-12 text-base" type="text" name="probleem" value={formData.probleem} onChange={handleChange} placeholder="Bijv. iPhone 15 Pro, Samsung Galaxy S24" />
                 </div>
 
                 <div>
@@ -315,16 +329,14 @@ export default function ContactPage() {
                   <Textarea name="bericht" value={formData.bericht} onChange={handleChange} required rows={5} placeholder="Beschrijf uw probleem of vraag..." />
                 </div>
 
-                <Button type="submit" disabled={isSubmitting} className="w-full font-bold text-lg py-6">
-                  <Send className="w-5 h-5" />
-                  {isSubmitting ? 'Versturen…' : 'Verstuur Afspraak Aanvraag'}
-                </Button>
+                <SendButton label="Verstuur aanvraag" onSend={sendRequest} onSuccess={onSent} />
               </form>
             )}
           </div>
         </div>
       </section>
 
+      <SentToast open={showToast} onClose={() => setShowToast(false)} title="Aanvraag verstuurd" description="We nemen contact met u op." />
     </div>
   )
 }

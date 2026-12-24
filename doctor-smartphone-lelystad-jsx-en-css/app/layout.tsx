@@ -53,7 +53,7 @@ export default function RootLayout({
               className="group fixed bottom-6 left-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-primary to-primary-dark text-white shadow-[0_12px_30px_rgba(60,160,222,0.45)] flex items-center justify-center transition-all duration-300 hover:shadow-[0_18px_40px_rgba(60,160,222,0.6)] hover:scale-105 focus:outline-none focus:ring-4 focus:ring-primary/30"
             >
               <span className="absolute inset-0 rounded-full bg-primary/20 blur-xl" aria-hidden="true" />
-              <span className="absolute inset-0 rounded-full border-2 border-white/60 opacity-0 group-hover:opacity-100 group-hover:animate-spin" aria-hidden="true" />
+              <span className="absolute inset-0 rounded-full border-2 border-white/60 opacity-0 group-hover:opacity-100 motion-safe:group-hover:animate-spin" aria-hidden="true" />
               <Phone className="w-6 h-6 relative" />
             </a>
             <a
@@ -64,7 +64,7 @@ export default function RootLayout({
               rel="noreferrer"
             >
               <span className="absolute inset-0 rounded-full bg-[#25D366]/20 blur-xl" aria-hidden="true" />
-              <span className="absolute inset-0 rounded-full border-2 border-white/60 opacity-0 group-hover:opacity-100 group-hover:animate-spin" aria-hidden="true" />
+              <span className="absolute inset-0 rounded-full border-2 border-white/60 opacity-0 group-hover:opacity-100 motion-safe:group-hover:animate-spin" aria-hidden="true" />
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 32 32"

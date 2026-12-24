@@ -1,6 +1,8 @@
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
+import { StepStage, SlidingPill, prefersStill } from "@/components/motion/transitions"
+import { scrollToElement } from "@/components/motion/smooth-scroll"
 import { SelectorSkeleton } from "@/components/skeletons"
 import { Search, ChevronRight, Smartphone, Tablet, Laptop, Wrench, ArrowLeft, Trash2 } from "lucide-react"
 import { Input } from "@/components/ui/input"
@@ -15,7 +17,9 @@ import { groupByCategory } from "@/lib/repair-categories"
 import BrandLogo from "@/components/brand-logo"
 import { repairIcon } from "@/lib/repair-icon"
 import ContactActions from "@/components/contact-actions"
-import { warrantySummary } from "@/config/siteConfig"
+import SpringCheck from "@/components/reactbits/SpringCheck"
+import TermHelp from "@/components/site/term-help"
+import { warrantySummary, siteConfig } from "@/config/siteConfig"
 import { isDiagnose, isVisibleRepair, priceKind, repairOptions, repairTitle, warrantyLabel } from "@/lib/repair-display"
 
 const brandKind = (brand) => (/tablet/i.test(brand?.sectionId || "") ? "tablet" : "phone")
@@ -129,11 +133,34 @@ export default function DeviceSelector({ initialBrandId }) {
     [searchQuery, brandIndex, deviceIndex],
   )
 
+  // Na een stap die de bezoeker zelf zet, gaat de focus mee naar de kop van die stap.
+  const card = useRef(null)
+  const focusNext = useRef(false)
+  useEffect(() => {
+    if (!focusNext.current) return
+    focusNext.current = false
+    const heading = card.current?.querySelector("[data-step-heading]")
+    if (!heading) return
+    heading.focus({ preventScroll: true })
+    // Staat de bovenkant van de kiezer onder het menu of erboven uit beeld, breng hem dan terug.
+    if (card.current.getBoundingClientRect().top < 80) {
+      if (prefersStill()) card.current.scrollIntoView()
+      else scrollToElement(card.current)
+    }
+  }, [step])
+
   // Navigatie helpers
+  const goToStep = (next) => {
+    if (next === step) return
+    focusNext.current = true
+    setStep(next)
+  }
+
   const selectBrand = (brand) => {
     setSelectedBrand(brand)
     setKind(brandKind(brand))
     setSelectedDevice(null)
+    focusNext.current = step !== 2
     setStep(2)
     setSearchQuery("")
   }
@@ -144,7 +171,13 @@ export default function DeviceSelector({ initialBrandId }) {
       const brand = brands.find(b => b.id === device.brandId)
       setSelectedBrand(brand)
     }
+    // Meteen op "laden" zetten, anders flitst heel even "Prijs op aanvraag" voorbij.
+    if (device.id !== selectedDevice?.id) {
+      setRepairs([])
+      setLoadingRepairs(true)
+    }
     setSelectedDevice(device)
+    focusNext.current = step !== 3
     setStep(3)
     setSearchQuery("")
   }
@@ -186,37 +219,57 @@ export default function DeviceSelector({ initialBrandId }) {
   // --- RENDER HELPERS ---
 
   const renderStepIndicator = () => (
-    <div className="flex justify-center mb-8">
-      <div className="flex items-center space-x-2 sm:space-x-4 text-sm sm:text-base">
+    <div className="mb-8">
+      <div className="flex justify-center">
+      <div className="flex items-center gap-1 text-xs min-[380px]:text-sm sm:gap-4 sm:text-base">
         <button 
-          onClick={() => setStep(1)}
-          className={`px-4 py-2 rounded-full font-medium transition-colors ${
+          onClick={() => goToStep(1)}
+          aria-current={step === 1 ? "step" : undefined}
+          className={`min-h-11 whitespace-nowrap px-2 py-2 sm:px-4 rounded-full font-medium transition-colors ${
             step === 1 ? "bg-primary text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
           }`}
         >
           1. Merk
         </button>
-        <ChevronRight className="w-4 h-4 text-gray-400" />
+        <ChevronRight className="hidden w-4 h-4 text-gray-400 sm:block" />
         <button 
-          onClick={() => selectedBrand && setStep(2)}
+          onClick={() => selectedBrand && goToStep(2)}
+          aria-current={step === 2 ? "step" : undefined}
           disabled={!selectedBrand}
-          className={`px-4 py-2 rounded-full font-medium transition-colors ${
+          className={`min-h-11 whitespace-nowrap px-2 py-2 sm:px-4 rounded-full font-medium transition-colors ${
             step === 2 ? "bg-primary text-white" : 
             selectedBrand ? "bg-gray-100 text-gray-600 hover:bg-gray-200" : "text-gray-300 cursor-not-allowed"
           }`}
         >
           2. Toestel
         </button>
-        <ChevronRight className="w-4 h-4 text-gray-400" />
+        <ChevronRight className="hidden w-4 h-4 text-gray-400 sm:block" />
         <button 
+          onClick={() => selectedDevice && goToStep(3)}
+          aria-current={step === 3 ? "step" : undefined}
           disabled={!selectedDevice}
-          className={`px-4 py-2 rounded-full font-medium transition-colors ${
+          className={`min-h-11 whitespace-nowrap px-2 py-2 sm:px-4 rounded-full font-medium transition-colors ${
             step === 3 ? "bg-primary text-white" : 
-            selectedDevice ? "bg-gray-100 text-gray-600" : "text-gray-300 cursor-not-allowed"
+            selectedDevice ? "bg-gray-100 text-gray-600 hover:bg-gray-200" : "text-gray-300 cursor-not-allowed"
           }`}
         >
           3. Reparatie
         </button>
+      </div>
+      </div>
+      <div
+        role="progressbar"
+        aria-label="Voortgang reparatiekiezer"
+        aria-valuemin={1}
+        aria-valuemax={3}
+        aria-valuenow={step}
+        aria-valuetext={`Stap ${step} van 3`}
+        className="mx-auto mt-4 h-1.5 max-w-sm overflow-hidden rounded-full bg-gray-100"
+      >
+        <div
+          className="h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-out motion-reduce:transition-none"
+          style={{ transform: `scaleX(${step / 3})` }}
+        />
       </div>
     </div>
   )
@@ -231,6 +284,7 @@ export default function DeviceSelector({ initialBrandId }) {
       onSelectQuality={(name) => setQualitySelection((prev) => ({ ...prev, [repair.id]: name }))}
       inCart={selectedRepairs.some((it) => it.deviceId === selectedDevice?.id && it.repairId === repair.id)}
       onAdd={() => addRepair(repair)}
+      onRemove={() => removeRepair(selectedDevice.id, repair.id)}
     />
   )
 
@@ -247,7 +301,7 @@ export default function DeviceSelector({ initialBrandId }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           {/* Wizard Card */}
-          <Card className="lg:col-span-2 p-6 border shadow-sm bg-white">
+          <Card ref={card} className="scroll-mt-24 lg:col-span-2 p-6 border shadow-sm bg-white">
             {/* Zoekbalk */}
             <div className="max-w-xl mb-6 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
@@ -263,7 +317,12 @@ export default function DeviceSelector({ initialBrandId }) {
             {!searchQuery && renderStepIndicator()}
 
             {/* CONTENT AREA */}
-            <div className="min-h-[300px]">
+            <StepStage
+              className="min-h-[300px]"
+              swapKey={searchQuery ? "zoek" : `stap-${step}`}
+              heightKey={searchQuery ? "zoek" : `${step}-${step === 1 ? kind : ""}-${step === 3 && loadingRepairs}`}
+              order={step}
+            >
 
           {/* ZOEKRESULTATEN */}
           {searchQuery && searchResults && (
@@ -323,7 +382,9 @@ export default function DeviceSelector({ initialBrandId }) {
               {/* STAP 1: MERKEN */}
               {step === 1 && (
                 <div className="space-y-6">
-                  <div role="tablist" aria-label="Soort toestel" className="inline-flex rounded-xl bg-gray-100 p-1">
+                  <h3 data-step-heading tabIndex={-1} className="sr-only">Kies uw merk</h3>
+                  <div role="tablist" aria-label="Soort toestel" className="relative inline-flex flex-wrap rounded-xl bg-gray-100 p-1">
+                    <SlidingPill activeKey={kind} className="rounded-lg bg-white shadow-sm" />
                     {[
                       { id: "phone", label: "Smartphones", Icon: Smartphone },
                       { id: "tablet", label: "Tablets", Icon: Tablet },
@@ -334,8 +395,8 @@ export default function DeviceSelector({ initialBrandId }) {
                         role="tab"
                         aria-selected={kind === id}
                         onClick={() => setKind(id)}
-                        className={`inline-flex items-center gap-2 rounded-lg px-5 py-2 text-sm font-semibold transition-colors ${
-                          kind === id ? "bg-white text-primary shadow-sm" : "text-gray-600 hover:text-primary"
+                        className={`relative inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold sm:px-5 sm:text-base transition-colors ${
+                          kind === id ? "text-primary" : "text-gray-600 hover:text-primary"
                         }`}
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
@@ -344,7 +405,7 @@ export default function DeviceSelector({ initialBrandId }) {
                       </button>
                     ))}
                   </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                  <div key={kind} className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
                     {brands
                       .filter((brand) => brandKind(brand) === kind)
                       .map((brand) => (
@@ -365,11 +426,11 @@ export default function DeviceSelector({ initialBrandId }) {
               {step === 2 && (
                 <div>
                   <div className="flex items-center gap-2 mb-6">
-                    <Button variant="ghost" onClick={() => setStep(1)} className="gap-2 pl-0 hover:bg-transparent hover:text-primary">
+                    <Button variant="ghost" onClick={() => goToStep(1)} className="gap-2 pl-0 hover:bg-transparent hover:text-primary">
                       <ArrowLeft className="w-4 h-4" /> Terug naar merken
                     </Button>
                   </div>
-                  <h3 className="text-xl font-bold mb-6">Kies uw {selectedBrand?.name} model</h3>
+                  <h3 data-step-heading tabIndex={-1} className="text-xl font-bold mb-6">Kies uw {selectedBrand?.name} model</h3>
                   
                   <SeriesPicker
                     key={selectedBrand?.id}
@@ -387,17 +448,25 @@ export default function DeviceSelector({ initialBrandId }) {
               {step === 3 && (
                 <div>
                   <div className="flex items-center gap-2 mb-6">
-                    <Button variant="ghost" onClick={() => setStep(2)} className="gap-2 pl-0 hover:bg-transparent hover:text-primary">
+                    <Button variant="ghost" onClick={() => goToStep(2)} className="gap-2 pl-0 hover:bg-transparent hover:text-primary">
                       <ArrowLeft className="w-4 h-4" /> Terug naar toestellen
                     </Button>
                   </div>
-                  <h3 className="text-xl font-bold mb-6">Reparaties voor {selectedDevice?.name}</h3>
+                  <h3 data-step-heading tabIndex={-1} className="text-xl font-bold mb-2">Reparaties voor {selectedDevice?.name}</h3>
+                  <div className="mb-4 flex flex-wrap gap-x-4">
+                    <TermHelp label="Uitleg garantie">
+                      {siteConfig.warrantyMonths} maanden garantie op onderdelen en arbeid, tenzij bij de reparatie een andere termijn staat. Niet op nieuwe val- of waterschade.
+                    </TermHelp>
+                    <TermHelp label="Uitleg schermtypes">
+                      Staan er meerdere kwaliteiten bij een reparatie, dan verschillen ze in prijs en soms in garantie. Twijfelt u? Vraag het ons in de winkel of bel even.
+                    </TermHelp>
+                  </div>
 
                   {(() => {
                     const visible = repairs.filter((r) => r.deviceId === selectedDevice?.id).filter(isVisibleRepair)
                     const hasOnlyDiagnose = visible.every((r) => isDiagnose(r.name))
                     return (
-                      <>
+                      <div key={loadingRepairs ? "laden" : "klaar"} className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
                         {!loadingRepairs && hasOnlyDiagnose && (
                           <div className="mb-4 space-y-3 rounded-xl border border-brand-light bg-brand-tint p-5">
                             <p className="font-semibold text-primary-dark">Prijs op aanvraag</p>
@@ -413,7 +482,7 @@ export default function DeviceSelector({ initialBrandId }) {
                           renderRepair={renderRepair}
                           isSelected={(repair) => selectedRepairs.some((it) => it.deviceId === selectedDevice?.id && it.repairId === repair.id)}
                         />
-                      </>
+                      </div>
                     )
                   })()}
                   {loadingRepairs && <p className="text-center text-gray-500">Reparaties laden...</p>}
@@ -421,7 +490,7 @@ export default function DeviceSelector({ initialBrandId }) {
               )}
             </>
           )}
-            </div>
+            </StepStage>
           </Card>
 
           {/* Selection / Winkelmandje Card */}
@@ -490,7 +559,7 @@ export default function DeviceSelector({ initialBrandId }) {
   )
 }
     
-function RepairCard({ repair, deviceName, iconUrl, selectedQuality, onSelectQuality, inCart, onAdd }) {
+function RepairCard({ repair, deviceName, iconUrl, selectedQuality, onSelectQuality, inCart, onAdd, onRemove }) {
   const options = repairOptions(repair)
   const chosen = options.find((o) => o.name === selectedQuality) || options[0]
   const kind = priceKind(chosen, repair.name)
@@ -540,14 +609,26 @@ function RepairCard({ repair, deviceName, iconUrl, selectedQuality, onSelectQual
 
       <div className="mt-auto pt-2">
         {kind === "price" && (
-          <div className="flex items-center justify-between gap-3">
+          <div className="space-y-2">
             <div className="text-left leading-tight">
               <span className="block text-base font-bold text-primary">€{chosen.price}</span>
               <span className="text-[10px] text-gray-400">incl. BTW</span>
             </div>
-            <Button size="sm" variant={inCart ? "secondary" : "default"} disabled={inCart} onClick={onAdd}>
-              {inCart ? "Toegevoegd" : "Toevoegen"}
-            </Button>
+            {/* Aan- en uitvinken: het vinkje veert op als bevestiging van de keuze. */}
+            <SpringCheck
+              className={`!w-full rounded-lg border-2 px-3 ${inCart ? "border-primary bg-brand-tint" : "border-primary/50 hover:border-primary"}`}
+              label={inCart ? "Gekozen" : "Toevoegen"}
+              ariaLabel={`${repairTitle(repair.name)} ${inCart ? "gekozen" : "toevoegen"}`}
+              checked={inCart}
+              onChange={(next) => (next ? onAdd() : onRemove())}
+              color="var(--foreground)"
+              fillColor="var(--primary)"
+              checkColor="var(--primary-foreground)"
+              fontSize={16}
+              boxSize={26}
+              strike="none"
+              doneOpacity={1}
+            />
           </div>
         )}
         {kind === "free" && <span className="block text-base font-bold text-primary">Gratis <span className="text-xs font-normal text-gray-500">(altijd inbegrepen)</span></span>}

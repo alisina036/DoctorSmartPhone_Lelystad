@@ -107,7 +107,7 @@ export function DesktopRepairMenu({ menu }) {
 
 export function MobileRepairMenu({ menu, onNavigate }) {
   return menu.map((category) => (
-    <details key={category.type} className="group">
+    <details key={category.type} className="smooth-details group">
       <summary className="flex cursor-pointer list-none items-center justify-between py-2 text-foreground [&::-webkit-details-marker]:hidden">
         {category.label}
         <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />

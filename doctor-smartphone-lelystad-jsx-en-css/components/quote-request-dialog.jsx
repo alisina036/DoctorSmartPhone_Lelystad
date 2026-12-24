@@ -1,12 +1,14 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { CheckCircle2, FileText, Loader2 } from "lucide-react"
+import { CheckCircle2, FileText } from "lucide-react"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { siteConfig } from "@/config/siteConfig"
+import SendButton from "@/components/site/send-button"
+import SentToast from "@/components/site/sent-toast"
 
 const input =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+  "w-full rounded-md border border-gray-400 bg-white px-3 py-2.5 text-base text-gray-900 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
 
 /**
  * Knop "Offerte" met een klein aanvraagformulier (handig voor verzekering of zakelijk).
@@ -16,6 +18,8 @@ export default function QuoteRequestDialog({ device = "", repair = "", compact =
   const [open, setOpen] = useState(false)
   const [state, setState] = useState({ kind: "idle", message: "" })
   const openedAt = useRef(0)
+  const formRef = useRef(null)
+  const [showToast, setShowToast] = useState(false)
 
   const onOpenChange = (value) => {
     setOpen(value)
@@ -25,26 +29,37 @@ export default function QuoteRequestDialog({ device = "", repair = "", compact =
     }
   }
 
-  const submit = async (event) => {
-    event.preventDefault()
-    const form = new FormData(event.currentTarget)
+  // Gooit een fout als het niet gelukt is, zodat de verstuurknop dat kan tonen.
+  const send = async () => {
+    const form = new FormData(formRef.current)
     setState({ kind: "sending", message: "" })
+    const fail = (message) => {
+      setState({ kind: "error", message })
+      throw new Error(message)
+    }
+    let res, data
     try {
-      const res = await fetch("/api/quote-requests", {
+      res = await fetch("/api/quote-requests", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...Object.fromEntries(form.entries()), openedAt: openedAt.current }),
       })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) return setState({ kind: "error", message: data.error || "Versturen is mislukt. Probeer het opnieuw." })
-      setState({ kind: "done", message: "" })
+      data = await res.json().catch(() => ({}))
     } catch {
-      setState({ kind: "error", message: "Geen verbinding. Probeer het opnieuw of bel ons." })
+      fail("Geen verbinding. Probeer het opnieuw of bel ons.")
     }
+    if (!res.ok) fail(data.error || "Versturen is mislukt. Probeer het opnieuw.")
   }
 
-  const base = compact ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm"
+  const onSent = () => {
+    setState({ kind: "done", message: "" })
+    setShowToast(true)
+  }
+
+  const base = compact ? "min-h-11 px-3 py-2 text-sm" : "min-h-11 px-4 py-2.5 text-base"
   return (
+    <>
+    <SentToast open={showToast} onClose={() => setShowToast(false)} title="Offerte aangevraagd" description="We nemen contact met u op." />
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild>
         <button
@@ -55,7 +70,7 @@ export default function QuoteRequestDialog({ device = "", repair = "", compact =
           Offerte
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90vh] overflow-y-auto duration-300 ease-out data-[state=open]:slide-in-from-bottom-4 motion-reduce:!animate-none sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Offerte aanvragen</DialogTitle>
           <DialogDescription>
@@ -70,7 +85,7 @@ export default function QuoteRequestDialog({ device = "", repair = "", compact =
             <p className="text-sm text-gray-600">{siteConfig.name} neemt contact met je op. Het gaat altijd vrijblijvend.</p>
           </div>
         ) : (
-          <form onSubmit={submit} className="space-y-3" noValidate={false}>
+          <form ref={formRef} onSubmit={(e) => e.preventDefault()} className="space-y-3">
             {/* Verborgen veld voor bots: echte bezoekers zien en vullen dit niet in. */}
             <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}>
               <label>
@@ -113,18 +128,12 @@ export default function QuoteRequestDialog({ device = "", repair = "", compact =
             </label>
 
             <p role="alert" className="min-h-[1.25rem] text-sm font-medium text-red-700">{state.kind === "error" ? state.message : ""}</p>
-            <button
-              type="submit"
-              disabled={state.kind === "sending"}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-dark disabled:opacity-60"
-            >
-              {state.kind === "sending" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Offerte aanvragen
-            </button>
+            <SendButton label="Offerte aanvragen" onSend={send} onSuccess={onSent} />
             <p className="text-xs text-gray-500">We gebruiken je gegevens alleen om je aanvraag te beantwoorden.</p>
           </form>
         )}
       </DialogContent>
     </Dialog>
+    </>
   )
 }

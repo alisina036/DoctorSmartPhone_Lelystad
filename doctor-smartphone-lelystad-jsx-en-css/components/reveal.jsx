@@ -1,60 +1,56 @@
 "use client"
 
-import { Children, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef } from "react"
+import { gsap } from "@/components/motion/gsap"
 
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect
 
 /**
- * Onthult een blok zodra het in beeld scrolt (fade + lichte slide). De server levert alles zichtbaar op (SEO, geen
- * JavaScript nodig); pas na het laden worden alleen blokken die ónder het scherm staan verborgen, dus above-the-fold
- * verandert niets en er is geen LCP-vertraging. Met "minder beweging" blijft alles gewoon zichtbaar.
+ * Rustige onthulling met GSAP ScrollTrigger (korte fade, kleine verschuiving, altijd maar één keer).
+ * De server levert alles zichtbaar op; alleen blokken die bij het laden ónder het scherm staan doen mee, dus niets
+ * bovenin wacht op een animatie. Met "minder beweging" gebeurt er niets.
  */
-function useReveal() {
+function useReveal(pick) {
   const ref = useRef(null)
-  const [hidden, setHidden] = useState(false)
 
   useIsoLayoutEffect(() => {
     const el = ref.current
-    if (!el || typeof IntersectionObserver === "undefined") return
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return // al in beeld: niets doen
-    setHidden(true)
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setHidden(false)
-          io.disconnect()
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
-    )
-    io.observe(el)
-    return () => io.disconnect()
+    if (!el) return
+    const mm = gsap.matchMedia()
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      if (el.getBoundingClientRect().top < window.innerHeight * 0.92) return
+      gsap.from(pick(el), {
+        opacity: 0,
+        y: 12,
+        duration: 0.33,
+        stagger: 0.03, // vijf kaarten zijn samen binnen 0,45 s klaar
+        ease: "power1.out",
+        clearProps: "opacity,transform",
+        scrollTrigger: { trigger: el, start: "top 92%", once: true },
+      })
+    })
+    return () => mm.revert()
   }, [])
 
-  return [ref, hidden]
+  return ref
 }
 
-/** Eén blok (bijvoorbeeld een hele sectie) komt in één keer binnen. */
-export function Reveal({ children, className = "", delay = 0 }) {
-  const [ref, hidden] = useReveal()
+/** Eén blok komt in één keer binnen. */
+export function Reveal({ children, className = "" }) {
+  const ref = useReveal((el) => el)
   return (
-    <div ref={ref} data-reveal-hidden={hidden} className={`reveal-item ${className}`} style={delay ? { transitionDelay: `${delay}ms` } : undefined}>
+    <div ref={ref} className={className}>
       {children}
     </div>
   )
 }
 
-/** Rooster of lijst waarvan de kinderen in golven (`size` per golf) binnenkomen, met `step` ms tussen de golven. */
-export function RevealWaves({ children, className = "", size = 3, step = 140 }) {
-  const [ref, hidden] = useReveal()
+/** Rooster waarvan de kinderen vlak na elkaar binnenkomen. */
+export function RevealGroup({ children, className = "" }) {
+  const ref = useReveal((el) => el.children)
   return (
-    <div ref={ref} data-reveal-hidden={hidden} className={className}>
-      {Children.toArray(children).map((child, i) => (
-        <div key={i} className="reveal-item" style={{ transitionDelay: `${Math.floor(i / size) * step}ms` }}>
-          {child}
-        </div>
-      ))}
+    <div ref={ref} className={className}>
+      {children}
     </div>
   )
 }

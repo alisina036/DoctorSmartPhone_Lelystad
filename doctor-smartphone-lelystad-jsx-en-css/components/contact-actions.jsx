@@ -9,7 +9,7 @@ import QuoteRequestDialog from "@/components/quote-request-dialog"
  * met `quote` ({ device, repair }) staat ook de knop "Offerte" erbij, met die gegevens al ingevuld.
  */
 export default function ContactActions({ message, compact = false, className = "", quote = null }) {
-  const base = compact ? "px-3 py-1.5 text-xs" : "px-4 py-2.5 text-sm"
+  const base = compact ? "min-h-11 px-3 py-2 text-sm" : "min-h-11 px-4 py-2.5 text-base"
   return (
     <div className={`flex flex-wrap gap-2 ${className}`}>
       <a

@@ -35,7 +35,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label="Wissel tussen licht en donker thema"
       title="Licht / donker"
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-border text-foreground transition-colors hover:border-primary hover:text-primary"
     >
       <Moon className="h-5 w-5 dark:hidden" aria-hidden="true" />
       <Sun className="hidden h-5 w-5 dark:block" aria-hidden="true" />

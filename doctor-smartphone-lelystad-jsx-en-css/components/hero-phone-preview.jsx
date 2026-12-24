@@ -189,7 +189,7 @@ export default function HeroPhonePreview() {
             onClick={() => setIndex(i)}
             aria-label={`Toon slide ${i + 1}: ${slide.label}`}
             aria-current={i === current}
-            className="flex h-5 min-w-4 items-center justify-center px-0.5"
+            className="flex h-7 min-w-6 items-center justify-center px-0.5"
           >
             <span className={`h-1.5 rounded-full bg-[#fff] transition-all ${i === current ? "w-4" : "w-1.5 opacity-60"}`} />
           </button>

@@ -81,7 +81,7 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? "Menu sluiten" : "Menu openen"}
               aria-expanded={mobileMenuOpen}
-              className="flex h-10 w-10 items-center justify-center text-foreground xl:hidden"
+              className="flex h-11 w-11 items-center justify-center text-foreground xl:hidden"
             >
               {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>

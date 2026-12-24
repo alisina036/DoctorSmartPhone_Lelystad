@@ -1,7 +1,8 @@
 "use client"
 
 import { fuzzyFilter } from '@/lib/fuzzy'
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
+import { useEnterOnChange } from "@/components/motion/transitions"
 import VitrineDeviceCard from "@/components/vitrine/vitrine-device-card"
 import {
   vitrineKleuren,
@@ -22,6 +23,10 @@ export default function VitrinePage({ items = [] }) {
   const [opslag, setOpslag] = useState(ANY)
 
   const safeItems = Array.isArray(items) ? items : []
+
+  // Andere filterkeuze: het resultaat komt zacht binnen (niet bij elke getypte letter).
+  const results = useRef(null)
+  useEnterOnChange(results, [type, merk, kleur, status, opslag].join("|"))
 
   const filtered = useMemo(() => {
     const matching = safeItems.filter((item) => {
@@ -91,7 +96,7 @@ export default function VitrinePage({ items = [] }) {
             </button>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div ref={results} className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((item) => (
               <VitrineDeviceCard key={item.id} item={item} />
             ))}

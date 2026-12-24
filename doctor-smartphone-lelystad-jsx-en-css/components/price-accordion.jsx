@@ -19,10 +19,11 @@ export default function PriceAccordion({ device }) {
 
   return (
     <details
-      className="group rounded-xl border bg-white open:border-brand-light"
+      className="smooth-details group rounded-xl border bg-white transition-colors open:border-brand-light"
       onToggle={(event) => event.currentTarget.open && setOpened(true)}
     >
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 font-semibold hover:bg-brand-tint [&::-webkit-details-marker]:hidden">
+      {/* Bij het klikken al opbouwen, zodat de hoogte meteen klopt voor de overgang. */}
+      <summary onClick={() => setOpened(true)} className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-4 font-semibold hover:bg-brand-tint [&::-webkit-details-marker]:hidden">
         {device.name}
         <Plus aria-hidden="true" className="w-5 h-5 shrink-0 text-primary group-open:hidden" />
         <Minus aria-hidden="true" className="hidden w-5 h-5 shrink-0 text-primary group-open:block" />

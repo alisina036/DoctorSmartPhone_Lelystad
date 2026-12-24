@@ -18,10 +18,10 @@ export interface PhoneScrollHeroProps {
   children?: React.ReactNode;
   /**
    * Vertical travel while scrolling, as a share of the phone's height: it starts this
-   * much below its resting place and ends this much above it. Default `4`.
+   * much below its resting place and ends this much above it. Default `2`.
    */
   lift?: number;
-  /** Backward tilt of the phone at the start of the scroll, in deg. Default `34`. */
+  /** Backward tilt of the phone at the start of the scroll, in deg. Default `16`. */
   tilt?: number;
   className?: string;
 }
@@ -76,8 +76,8 @@ function PhoneFrame({ children }: { children?: React.ReactNode }) {
 export function PhoneScrollHero({
   titleComponent,
   children,
-  lift = 4,
-  tilt = 34,
+  lift = 2,
+  tilt = 16,
   className,
 }: PhoneScrollHeroProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -121,7 +121,6 @@ export function PhoneScrollHero({
 
   const rotateX = useTransform(progress, [0, 1], [tilt, 0]);
   const scale = useTransform(progress, [0, 1], [0.9, 1]);
-  const titleY = useTransform(progress, [0, 1], [0, -24]);
   const phoneY = useTransform(progress, [0, 1], [`${lift}%`, `-${lift}%`]);
 
   return (
@@ -132,9 +131,8 @@ export function PhoneScrollHero({
     >
       {/* Mobile: title above the phone. From md: title left, phone right, each in its own column. */}
       <div className="mx-auto grid w-full max-w-6xl items-center gap-10 md:grid-cols-2 md:gap-8">
-        <motion.div style={{ y: still ? 0 : titleY }} className="text-center md:text-left">
-          {titleComponent}
-        </motion.div>
+        {/* De tekst en knoppen bewegen bewust niet mee. */}
+        <div className="text-center md:text-left">{titleComponent}</div>
 
         {/* Perspective on the phone's own column, so the tilt stays symmetrical. */}
         <div ref={phoneRef} style={{ perspective: "1100px" }}>

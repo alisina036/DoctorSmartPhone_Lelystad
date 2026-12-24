@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation"
 import AdminTopbar from "@/components/admin-topbar"
+import SmoothScroll from "@/components/motion/smooth-scroll"
+import PageMain from "@/components/motion/page-transition"
 
 /**
  * Publieke omlijsting (menu, footer, zweefknoppen) voor de website. In het admin-paneel (/admin en /database) ontbreekt die:
@@ -21,8 +23,11 @@ export default function SiteChrome({ header, footer, floating, children }) {
   }
   return (
     <>
+      <SmoothScroll />
       {header}
-      <main className="min-h-screen">{children}</main>
+      <PageMain path={path} className="min-h-screen">
+        {children}
+      </PageMain>
       {footer}
       {floating}
     </>

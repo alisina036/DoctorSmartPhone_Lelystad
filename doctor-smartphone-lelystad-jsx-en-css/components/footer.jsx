@@ -1,3 +1,4 @@
+import OpenStatus from "@/components/site/open-status"
 import { siteConfig, telHref, whatsappHref, mailHref, filledOpeningHours } from "@/config/siteConfig"
 import Link from "next/link"
 import { Phone, Mail, MapPin, Clock } from "lucide-react"
@@ -88,6 +89,7 @@ export default function Footer() {
           {/* Opening Hours */}
           <div>
             <h3 className="text-lg font-bold mb-4">Openingstijden</h3>
+            <OpenStatus className="mb-3 !justify-start text-gray-300" />
             <ul className="space-y-2 text-sm text-gray-300">
               {filledOpeningHours.map(({ day, hours }, index) => (
                 <li key={day} className={index === 0 ? "flex items-center gap-2" : "pl-6"}>
